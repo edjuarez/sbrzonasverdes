@@ -30,8 +30,8 @@
 
   /* TYPOGRAPHY */
 
-  --font-heading: "Manrope", sans-serif;
-  --font-sans: "DM Sans", sans-serif;
+  --font-heading: "Instrument Sans", sans-serif;
+  --font-sans: "Instrument Sans", sans-serif;
 
   /* FONT SIZES */
 
@@ -57,12 +57,12 @@
 
   /* BORDER RADIUS */
 
-  --radius-card: 1rem;
-  --radius-button: 0.5rem;
+  --radius-card: 0;
+  --radius-button: 0.25rem;
 
   /* SHADOWS */
 
-  --shadow-card: 0 4px 20px rgb(23 77 54 / 8%);
+  --shadow-card: none;
 }
 
 /* ========================================
@@ -76,7 +76,6 @@
 
   html {
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
   }
 
   body {
@@ -86,8 +85,10 @@
     color: var(--color-text);
     font-family: var(--font-sans);
     font-size: var(--text-base);
+    font-weight: 400;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -98,8 +99,9 @@
   h6 {
     margin: 0;
     font-family: var(--font-heading);
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
   }
 
   p {
