@@ -3,7 +3,7 @@ export default function About() {
   return (
     <section
       id="nosotros"
-      className="bg-background px-6 py-20 lg:px-10 lg:py-28"
+      className="mx-auto max-w-[1200px] px-page py-20 md:py-28"
     >
       <div className="mx-auto grid max-w-7xl items-stretch gap-10 md:grid-cols-2 md:gap-16">
 
@@ -35,7 +35,7 @@ export default function About() {
               el año.
             </p>
 
-            <p className="text-base leading-relaxed text-muted md:text-lg">
+            <p className="text-base leading-relaxed text-text md:text-lg">
               Nos adaptamos a las necesidades de cada cliente,
               ofreciendo un trato cercano y soluciones prácticas
               para el mantenimiento de jardines, piscinas y

@@ -4,9 +4,27 @@ interface Env {
   MEDIA: R2Bucket;
 }
 
+interface WorkRow {
+  id: string;
+  title: string;
+  description: string;
+  position: number;
+  created_at: string;
+}
+
+interface WorkMediaRow {
+  id: string;
+  work_id: string;
+  media_type: string;
+  alt_text: string | null;
+  position: number;
+}
+
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "https://914173b7.sbr-zonas-verdes.pages.dev",
+  "https://sbr-zonas-verdes.pages.dev",
 ];
 
 function addCorsHeaders(response: Response, origin: string | null) {
@@ -87,7 +105,7 @@ export default {
     // GET ONE HOME SECTION
     const homeMatch = url.pathname.match(/^\/api\/home\/([^/]+)$/);
 
-    if (homeMatch && request.method === "GET") {
+    if (homeMatch?.[1] && request.method === "GET") {
       try {
         const section = homeMatch[1];
 
@@ -175,7 +193,7 @@ export default {
              WHERE status = 'published'
              ORDER BY position ASC`,
           )
-          .all();
+          .all<WorkRow>();
 
         const { results: media } = await env.DB
           .prepare(
@@ -190,7 +208,7 @@ export default {
              WHERE w.status = 'published'
              ORDER BY wm.position ASC`,
           )
-          .all();
+          .all<WorkMediaRow>();
 
         const worksWithMedia = works.map((work) => ({
           ...work,
@@ -222,7 +240,7 @@ export default {
     // GET MEDIA FROM R2
     const mediaMatch = url.pathname.match(/^\/api\/media\/([^/]+)$/);
 
-    if (mediaMatch && request.method === "GET") {
+    if (mediaMatch?.[1] && request.method === "GET") {
       try {
         const mediaId = mediaMatch[1];
 

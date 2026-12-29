@@ -22,7 +22,7 @@ export default function Services() {
   return (
     <section
       id="servicios"
-      className="bg-background px-6 py-20 lg:px-10 lg:py-28"
+      className="mx-auto max-w-[1200px] px-page py-20 md:py-28"
     >
       <div className="mx-auto max-w-7xl">
         {/* Section heading */}
@@ -34,6 +34,14 @@ export default function Services() {
           <h2 className="text-3xl font-medium leading-tight tracking-tight text-primary md:text-4xl lg:text-5xl">
             Soluciones para disfrutar tus espacios
           </h2>
+
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted md:text-lg">
+            Nos encargamos del cuidado y mantenimiento de tus espacios
+            exteriores, ofreciendo soluciones para piscinas, jardines y
+            zonas verdes. Trabajamos para que cada rincón esté siempre
+            en buenas condiciones, combinando atención al detalle,
+            dedicación y un servicio adaptado a tus necesidades.
+          </p>
         </div>
 
         {/* Service cards */}

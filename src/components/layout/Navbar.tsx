@@ -1,58 +1,54 @@
-
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { FiInstagram, FiMenu, FiX } from "react-icons/fi";
+import {
+  FiInstagram,
+  FiFacebook,
+  FiYoutube,
+  FiMenu,
+  FiX,
+} from "react-icons/fi";
+import { useSiteSettings } from "../../contexts/SiteSettingsContext";
 
 export default function Navbar() {
   const { pathname } = useLocation();
-
+  const { settings } = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   const isHome = pathname === "/";
-  const solid = !isHome || scrolled;
 
   const navLinks = [
-    { label: "Inicio", href: isHome ? "#inicio" : "/#inicio" },
-    { label: "Nosotros", href: isHome ? "#nosotros" : "/#nosotros" },
-    { label: "Servicios", href: isHome ? "#servicios" : "/#servicios" },
+    { label: "Inicio", href: "/" },
+    { label: "Nosotros", href: "/nosotros" },
+    { label: "Servicios", href: "/servicios" },
     { label: "Trabajos", href: "/trabajos" },
-    { label: "Contacto", href: isHome ? "#contacto" : "/#contacto" },
+    { label: "Contacto", href: "/contacto" },
   ];
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
-    };
-
-    handleScroll();
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const socialLinks = [
+    {
+      url: settings?.social?.instagram,
+      label: "Instagram",
+      Icon: FiInstagram,
+    },
+    {
+      url: settings?.social?.facebook,
+      label: "Facebook",
+      Icon: FiFacebook,
+    },
+    {
+      url: settings?.social?.youtube,
+      label: "YouTube",
+      Icon: FiYoutube,
+    },
+  ].filter((social) => social.url);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  const linkColor = solid
-    ? "text-text hover:text-secondary"
-    : "text-surface hover:text-secondary";
-
   return (
-    <header
-      className={`fixed left-0 top-0 z-50 w-full border-b transition-all duration-300 ${
-        solid
-          ? "border-border bg-surface"
-          : "border-transparent bg-transparent"
-      }`}
-    >
-      <nav
-        className={`mx-auto flex max-w-7xl items-center justify-between transition-all duration-300 ${
-          solid ? "py-2" : "py-5"
-        }`}
-      >
+    <header className="fixed left-0 top-0 z-50 w-full border-b border-border bg-surface transition-colors duration-300">
+      <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-page py-3">
         {/* Logo */}
         <a
           href={isHome ? "#inicio" : "/#inicio"}
@@ -60,11 +56,9 @@ export default function Navbar() {
           onClick={() => setMenuOpen(false)}
         >
           <img
-            src={solid ? "/images/logo-dark.webp" : "/images/logo-light.webp"}
+            src="/images/logo.webp"
             alt="SBR Zonas Verdes"
-            className={`w-auto object-contain transition-all duration-300 ${
-              solid ? "h-10" : "h-12"
-            }`}
+            className="h-10 w-30 object-contain"
           />
         </a>
 
@@ -74,25 +68,29 @@ export default function Navbar() {
             <a
               key={link.label}
               href={link.href}
-              className={`text-lg font-semibold transition-colors duration-200 ${linkColor}`}
+              className="group relative py-1 text-lg font-semibold text-text transition-colors duration-200 hover:text-[#1E5D32]"
             >
               {link.label}
+              <span className="absolute bottom-0 left-0 h-[2.5px] w-0 bg-[#1E5D32] transition-all duration-300 group-hover:w-full" />
             </a>
           ))}
         </div>
 
-        {/* Instagram */}
-        <a
-          href="https://www.instagram.com/TU_USUARIO"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Instagram"
-          className={`hidden transition-colors duration-200 hover:text-secondary md:block ${
-            solid ? "text-text" : "text-surface"
-          }`}
-        >
-          <FiInstagram size={25} strokeWidth={1.7} />
-        </a>
+        {/* Desktop social links */}
+        <div className="hidden items-center gap-6 md:flex">
+          {socialLinks.map(({ url, label, Icon }) => (
+            <a
+              key={label}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={label}
+              className="text-text transition-colors duration-200 hover:text-[#1E5D32]"
+            >
+              <Icon size={25} strokeWidth={1.7} />
+            </a>
+          ))}
+        </div>
 
         {/* Mobile menu */}
         <button
@@ -100,9 +98,7 @@ export default function Navbar() {
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={menuOpen}
-          className={`transition-colors duration-200 md:hidden ${
-            solid || menuOpen ? "text-primary" : "text-surface"
-          }`}
+          className="text-primary transition-colors duration-200 md:hidden"
         >
           {menuOpen ? <FiX size={27} /> : <FiMenu size={27} />}
         </button>
@@ -117,27 +113,35 @@ export default function Navbar() {
         }`}
       >
         <div className="overflow-hidden">
-          <div className="flex flex-col px-6 py-5">
+          <div className="flex flex-col px-page py-5">
             {navLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className="border-b border-border py-4 text-base font-semibold text-text transition-colors hover:text-secondary"
+                className="border-b border-border py-4 text-base font-semibold text-text transition-colors hover:text-[#1E5D32]"
               >
                 {link.label}
               </a>
             ))}
 
-            <a
-              href="https://www.instagram.com/TU_USUARIO"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram"
-              className="mt-5 w-fit text-primary transition-colors hover:text-secondary"
-            >
-              <FiInstagram size={23} />
-            </a>
+            {/* Mobile social links */}
+            {socialLinks.length > 0 && (
+              <div className="mt-5 flex items-center gap-6">
+                {socialLinks.map(({ url, label, Icon }) => (
+                  <a
+                    key={label}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="text-primary transition-colors hover:text-[#1E5D32]"
+                  >
+                    <Icon size={23} strokeWidth={1.7} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

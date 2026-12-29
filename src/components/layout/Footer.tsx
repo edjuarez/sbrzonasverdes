@@ -2,30 +2,34 @@
 import { Link } from 'react-router-dom';
 import {
   FiInstagram,
-  FiArrowUpRight,
+  FiFacebook,
   FiMapPin,
   FiPhone,
   FiMail,
 } from 'react-icons/fi';
+import { useSiteSettings } from '../../contexts/SiteSettingsContext';
 
 const currentYear = new Date().getFullYear();
 
-const contactDetails = {
-  phone: '+34 XXX XXX XXX',
-  email: 'info@tudominio.com',
-  instagram: 'https://www.instagram.com/',
-};
-
 export default function Footer() {
+  const { settings } = useSiteSettings();
+  const facebook = settings?.social?.facebook?.trim();
+  const phone = settings?.phone?.trim();
+  const email = settings?.email?.trim();
+  const serviceArea = settings?.serviceArea?.trim();
+  const instagram = settings?.social?.instagram?.trim();
+
+  const phoneLink = phone?.replace(/[^\d+]/g, '');
+
   return (
-    <footer className="bg-primary px-6 pt-16 text-white lg:px-10">
-      <div className="mx-auto max-w-7xl">
+    <footer className="bg-primary pt-16 text-white">
+      <div className="mx-auto max-w-[1200px] px-page">
         <div className="grid grid-cols-1 gap-12 pb-14 md:grid-cols-2 lg:grid-cols-4 lg:gap-10">
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link to="/" aria-label="SBR Zonas Verdes - Inicio">
               <img
-                src="/images/logo.webp"
+                src="/images/logo-white.webp"
                 alt="SBR Zonas Verdes"
                 className="mb-5 h-14 w-auto object-contain"
               />
@@ -33,7 +37,7 @@ export default function Footer() {
 
             <p className="max-w-xs text-sm leading-relaxed text-white/70">
               Servicios de mantenimiento de piscinas, jardinería y zonas
-              verdes en Elche y alrededores.
+              verdes en {serviceArea || 'Elche y alrededores'}.
             </p>
           </div>
 
@@ -104,50 +108,72 @@ export default function Footer() {
             <h3 className="mb-5 text-lg font-semibold">Contacto</h3>
 
             <ul className="space-y-4 text-sm text-white/70">
-              <li className="flex items-center gap-3">
-                <FiMapPin className="shrink-0" />
-                Elche y alrededores
-              </li>
+              {serviceArea && (
+                <li className="flex items-center gap-3">
+                  <FiMapPin className="shrink-0" />
+                  {serviceArea}
+                </li>
+              )}
 
-              <li>
-                <a
-                  href={`tel:${contactDetails.phone.replace(/\s/g, '')}`}
-                  className="flex items-center gap-3 transition-colors hover:text-white"
-                >
-                  <FiPhone className="shrink-0" />
-                  {contactDetails.phone}
-                </a>
-              </li>
+              {phone && (
+                <li>
+                  <a
+                    href={`tel:${phoneLink}`}
+                    className="flex items-center gap-3 transition-colors hover:text-white"
+                  >
+                    <FiPhone className="shrink-0" />
+                    {phone}
+                  </a>
+                </li>
+              )}
 
-              <li>
-                <a
-                  href={`mailto:${contactDetails.email}`}
-                  className="flex items-center gap-3 transition-colors hover:text-white"
-                >
-                  <FiMail className="shrink-0" />
-                  {contactDetails.email}
-                </a>
-              </li>
+              {email && (
+                <li>
+                  <a
+                    href={`mailto:${email}`}
+                    className="flex items-center gap-3 transition-colors hover:text-white"
+                  >
+                    <FiMail className="shrink-0" />
+                    {email}
+                  </a>
+                </li>
+              )}
             </ul>
 
-            <a
-              href={contactDetails.instagram}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-secondary-light"
-            >
-              <FiInstagram size={21} />
-              Seguinos en Instagram
-              <FiArrowUpRight size={16} />
-            </a>
+            <div className="mt-6 flex flex-wrap gap-5">
+              {instagram && (
+                <a
+                  href={instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-secondary-light"
+                >
+                  <FiInstagram size={21} />
+                  Instagram
+                </a>
+              )}
+
+              {facebook && (
+                <a
+                  href={facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="inline-flex items-center gap-2 text-sm font-medium transition-colors hover:text-secondary-light"
+                >
+                  <FiFacebook size={21} />
+                  Facebook
+                </a>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Bottom bar */}
         <div className="flex flex-col gap-4 border-t border-white/15 py-6 text-xs text-white/60 md:flex-row md:items-center md:justify-between">
           <p>
-            © {currentYear} SBR Zonas Verdes. Todos los derechos reservados.
+            © {currentYear} {settings?.name || 'SBR Zonas Verdes'}. Todos los derechos reservados.
           </p>
 
           <div className="flex flex-wrap gap-5">

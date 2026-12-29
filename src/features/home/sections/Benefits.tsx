@@ -36,7 +36,7 @@ const benefits = [
 export default function Benefits() {
   return (
     <section className="bg-primary px-6 py-20 text-surface lg:px-10 lg:py-28">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-[1200px] px-page">
         {/* Heading and worker image */}
         <div className="mb-20 grid grid-cols-1 items-center gap-10 md:grid-cols-[1.3fr_0.7fr] lg:mb-24">
           <div className="max-w-3xl">

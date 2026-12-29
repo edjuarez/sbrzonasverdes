@@ -6,7 +6,7 @@ export default function Projects() {
   return (
     <section
       id="trabajos"
-      className="bg-background px-6 py-20 lg:px-10 lg:py-28"
+      className="mx-auto max-w-[1200px] px-page py-20 md:py-28"
     >
       <div className="mx-auto max-w-7xl">
         {/* Section heading */}
@@ -17,13 +17,20 @@ export default function Projects() {
             </span>
 
             <h2 className="text-3xl font-medium leading-tight tracking-tight text-primary md:text-4xl lg:text-5xl">
-              Cada espacio tiene su historia
+              Nuestros trabajos
             </h2>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted md:text-lg">
+              Desde el mantenimiento de piscinas y el cuidado de jardines
+              hasta la plantación y renovación de espacios exteriores.
+              Cada trabajo refleja nuestra dedicación por crear y mantener
+              entornos verdes, cuidados y agradables para disfrutar.
+            </p>
           </div>
 
           <Link
             to="/trabajos"
-            className="w-fit border-b border-primary pb-2 text-sm font-medium text-primary transition-colors hover:text-secondary"
+            className="w-fit shrink-0 border-b border-primary pb-2 text-sm font-medium text-primary transition-colors hover:text-secondary"
           >
             Ver todos los trabajos
           </Link>
