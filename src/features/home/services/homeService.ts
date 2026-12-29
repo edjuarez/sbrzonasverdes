@@ -23,12 +23,12 @@ export interface AboutContent {
 export interface ServicesContent {
   title: string;
   description: string;
-  items: Array<{
+    items: Array<{
     title: string;
     description: string;
-    image?: string;
-    imageAlt?: string;
-  }>;
+    image: string;
+    imageAlt: string;
+    }>;
   images?: MediaItem[];
 }
 

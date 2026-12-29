@@ -237,6 +237,48 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/media" && request.method === "GET") {
+      try {
+        const key = url.searchParams.get("key");
+
+        if (!key || !key.startsWith("home/")) {
+          return addCorsHeaders(
+            new Response("Invalid media key", { status: 400 }),
+            origin,
+          );
+        }
+
+        const object = await env.MEDIA.get(key);
+
+        if (!object) {
+          return addCorsHeaders(
+            new Response("File not found", { status: 404 }),
+            origin,
+          );
+        }
+
+        const headers = new Headers();
+        object.writeHttpMetadata(headers);
+        headers.set("ETag", object.httpEtag);
+        headers.set("Cache-Control", "public, max-age=3600");
+
+        return addCorsHeaders(
+          new Response(object.body, { headers }),
+          origin,
+        );
+      } catch (error) {
+        console.error("Error fetching home media:", error);
+
+        return addCorsHeaders(
+          Response.json(
+            { error: "Could not fetch home media" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
     // GET MEDIA FROM R2
     const mediaMatch = url.pathname.match(/^\/api\/media\/([^/]+)$/);
 
