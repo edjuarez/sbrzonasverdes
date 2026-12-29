@@ -22,7 +22,7 @@ const heroImages = [
 
 function Hero() {
   return (
-    <section className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-primary">
+    <section id="inicio" className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-primary">
       <HeroGallery images={heroImages} />
 
       <div className="absolute inset-0 bg-black/50" />

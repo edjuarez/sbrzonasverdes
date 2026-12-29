@@ -1,0 +1,22 @@
+
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sbr-zonas-verdes-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  "account_id": "134041a6bea37292c374a3919765ad71",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sbr-zonas-verdes-db",
+      "database_id": "67ed86d8-92ce-4b1c-938f-181bca523e78"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "sbr-zonas-verdes-media"
+    }
+  ]
+}

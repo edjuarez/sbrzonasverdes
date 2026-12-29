@@ -25,7 +25,7 @@ export default function Footer() {
           <div className="lg:col-span-1">
             <Link to="/" aria-label="SBR Zonas Verdes - Inicio">
               <img
-                src="/images/logo/logo-white.svg"
+                src="/images/logo.webp"
                 alt="SBR Zonas Verdes"
                 className="mb-5 h-14 w-auto object-contain"
               />
