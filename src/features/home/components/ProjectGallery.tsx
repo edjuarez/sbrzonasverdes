@@ -1,5 +1,6 @@
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import ImageLightbox from '../../../components/ui/ImageLightbox';
 
 const images = [
   {
@@ -48,23 +49,7 @@ export default function ProjectGallery() {
     );
   };
 
-  useEffect(() => {
-    if (activeIndex === null) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeGallery();
-      if (event.key === 'ArrowRight') showNext();
-      if (event.key === 'ArrowLeft') showPrevious();
-    };
-
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [activeIndex]);
+  const activeImage = activeIndex === null ? null : images[activeIndex];
 
   return (
     <>
@@ -89,58 +74,20 @@ export default function ProjectGallery() {
         ))}
       </div>
 
-      {activeIndex !== null && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Galería de imágenes"
-          onClick={closeGallery}
-        >
-          <button
-            type="button"
-            onClick={closeGallery}
-            aria-label="Cerrar galería"
-            className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20"
-          >
-            <span className="text-2xl leading-none">&times;</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              showPrevious();
-            }}
-            aria-label="Imagen anterior"
-            className="absolute left-3 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:left-8"
-          >
-            <span className="text-3xl leading-none">‹</span>
-          </button>
-
-          <img
-            src={images[activeIndex].src}
-            alt={images[activeIndex].alt}
-            onClick={(event) => event.stopPropagation()}
-            className="max-h-[85vh] max-w-[85vw] object-contain"
-          />
-
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              showNext();
-            }}
-            aria-label="Imagen siguiente"
-            className="absolute right-3 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:right-8"
-          >
-            <span className="text-3xl leading-none">›</span>
-          </button>
-
-          <span className="absolute bottom-5 text-sm text-white/70">
-            {activeIndex + 1} / {images.length}
-          </span>
-        </div>
+      {activeImage && activeIndex !== null && (
+        <ImageLightbox
+          key={activeImage.src}
+          image={{
+            id: activeImage.src,
+            src: activeImage.src,
+            alt: activeImage.alt,
+          }}
+          index={activeIndex}
+          total={images.length}
+          onClose={closeGallery}
+          onPrevious={showPrevious}
+          onNext={showNext}
+        />
       )}
     </>
   );

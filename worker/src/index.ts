@@ -28,7 +28,8 @@ const allowedOrigins = [
   "https://914173b7.sbr-zonas-verdes.pages.dev",
   "https://sbr-zonas-verdes.pages.dev",
   "https://408e927d.sbr-zonas-verdes.pages.dev",
-  "https://84bc5ee1.sbr-zonas-verdes.pages.dev"
+  "https://84bc5ee1.sbr-zonas-verdes.pages.dev",
+  "https://154a0e79.sbr-zonas-verdes.pages.dev"
 ];
 
 function addCorsHeaders(response: Response, origin: string | null) {

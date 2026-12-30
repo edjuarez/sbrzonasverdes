@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  FiChevronLeft,
-  FiChevronRight,
-  FiImage,
-  FiVideo,
-  FiX,
-} from "react-icons/fi";
+import { FiImage, FiVideo } from "react-icons/fi";
+import ImageLightbox from "../../../components/ui/ImageLightbox";
 import {
   getGallery,
   type GalleryContent,
@@ -113,50 +108,6 @@ export default function GalleryPage() {
   const activeImageIndex = activeImage
     ? filteredImages.findIndex((image) => image.id === activeImage.id)
     : -1;
-
-  useEffect(() => {
-    if (
-      activeImageId === null ||
-      filteredImages.length === 0 ||
-      !filteredImages.some((image) => image.id === activeImageId)
-    ) {
-      return;
-    }
-
-    const total = filteredImages.length;
-    const moveActiveImage = (direction: -1 | 1) => {
-      setActiveImageId((previous) => {
-        const index = filteredImages.findIndex((image) => image.id === previous);
-
-        if (index < 0) {
-          return null;
-        }
-
-        return filteredImages[(index + direction + total) % total].id;
-      });
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setActiveImageId(null);
-      }
-
-      if (event.key === "ArrowRight") {
-        moveActiveImage(1);
-      }
-
-      if (event.key === "ArrowLeft") {
-        moveActiveImage(-1);
-      }
-    };
-
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activeImageId, filteredImages]);
 
   const handleFilterChange = (filter: GalleryFilter) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -293,7 +244,7 @@ export default function GalleryPage() {
                   />
                 )}
 
-                <div className="p-4">
+{/*                 <div className="p-4">
                   <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-secondary">
                     {item.media_type === "video" ? (
                       <FiVideo size={14} />
@@ -314,7 +265,7 @@ export default function GalleryPage() {
                       {item.description}
                     </p>
                   )}
-                </div>
+                </div> */}
               </article>
             ))}
           </div>
@@ -322,78 +273,21 @@ export default function GalleryPage() {
       </section>
 
       {activeImage && activeImageIndex >= 0 && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Vista ampliada de la galería"
-          onClick={closeLightbox}
-        >
-          <button
-            type="button"
-            onClick={closeLightbox}
-            aria-label="Cerrar imagen ampliada"
-            className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20"
-          >
-            <FiX size={22} />
-          </button>
-
-          {filteredImages.length > 1 && (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                moveLightboxImage(-1);
-              }}
-              aria-label="Imagen anterior"
-              className="absolute left-3 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:left-8"
-            >
-              <FiChevronLeft size={26} />
-            </button>
-          )}
-
-          <figure
-            className="flex max-h-[88vh] max-w-[88vw] flex-col items-center"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <img
-              src={activeImage.url}
-              alt={activeImage.title || "Imagen de la galería"}
-              className="max-h-[78vh] max-w-[88vw] object-contain"
-            />
-
-            <figcaption className="mt-4 max-w-2xl text-center text-sm text-white/80">
-              {activeImage.title && (
-                <span className="block font-medium text-white">
-                  {activeImage.title}
-                </span>
-              )}
-              {activeImage.description && (
-                <span className="mt-1 block text-white/70">
-                  {activeImage.description}
-                </span>
-              )}
-            </figcaption>
-          </figure>
-
-          {filteredImages.length > 1 && (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                moveLightboxImage(1);
-              }}
-              aria-label="Imagen siguiente"
-              className="absolute right-3 z-10 rounded-full bg-white/10 p-3 text-white transition-colors hover:bg-white/20 md:right-8"
-            >
-              <FiChevronRight size={26} />
-            </button>
-          )}
-
-          <span className="absolute bottom-5 text-sm text-white/70">
-            {activeImageIndex + 1} / {filteredImages.length}
-          </span>
-        </div>
+        <ImageLightbox
+          key={activeImage.id}
+          image={{
+            id: activeImage.id,
+            src: activeImage.url,
+            alt: activeImage.title || "Imagen de la galería",
+            title: activeImage.title,
+            description: activeImage.description,
+          }}
+          index={activeImageIndex}
+          total={filteredImages.length}
+          onClose={closeLightbox}
+          onPrevious={() => moveLightboxImage(-1)}
+          onNext={() => moveLightboxImage(1)}
+        />
       )}
     </div>
   );
