@@ -1,29 +1,45 @@
-import type { Env } from "./env";
+const PRODUCTION_ORIGIN = "https://sbr-zonas-verdes.pages.dev";
+const PREVIEW_HOST_PATTERN =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.sbr-zonas-verdes\.pages\.dev$/;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
-export const DEFAULT_ALLOWED_ORIGINS = [
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "https://914173b7.sbr-zonas-verdes.pages.dev",
-  "https://sbr-zonas-verdes.pages.dev",
-  "https://408e927d.sbr-zonas-verdes.pages.dev",
-  "https://84bc5ee1.sbr-zonas-verdes.pages.dev",
-  "https://154a0e79.sbr-zonas-verdes.pages.dev"
-];
-
-export function getAllowedOrigins(env: Env) {
-  if (!env.ALLOWED_ORIGINS) {
-    return DEFAULT_ALLOWED_ORIGINS;
+function parseOrigin(origin: string | null) {
+  if (!origin) {
+    return null;
   }
 
-  const origins = env.ALLOWED_ORIGINS.split(",")
-    .map((origin) => origin.trim().replace(/\/$/, ""))
-    .filter(Boolean);
+  try {
+    const url = new URL(origin);
 
-  return origins.length > 0 ? origins : DEFAULT_ALLOWED_ORIGINS;
+    return url.origin === origin ? url : null;
+  } catch {
+    return null;
+  }
 }
 
-export function isAllowedOrigin(origin: string | null, env: Env) {
-  return Boolean(origin && getAllowedOrigins(env).includes(origin));
+export function isAllowedOrigin(origin: string | null) {
+  const url = parseOrigin(origin);
+
+  if (!url) {
+    return false;
+  }
+
+  if (url.protocol === "https:" && url.origin === PRODUCTION_ORIGIN) {
+    return true;
+  }
+
+  if (
+    url.protocol === "https:" &&
+    url.port === "" &&
+    PREVIEW_HOST_PATTERN.test(url.hostname)
+  ) {
+    return true;
+  }
+
+  return (
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    LOCAL_HOSTS.has(url.hostname)
+  );
 }
 
 interface CorsOptions {
@@ -32,17 +48,32 @@ interface CorsOptions {
   allowHeaders?: string;
 }
 
+function appendVaryOrigin(headers: Headers) {
+  const current = headers.get("Vary");
+
+  if (!current) {
+    headers.set("Vary", "Origin");
+    return;
+  }
+
+  const values = current.split(",").map((value) => value.trim().toLowerCase());
+
+  if (!values.includes("origin")) {
+    headers.set("Vary", `${current}, Origin`);
+  }
+}
+
 export function withCors(
   response: Response,
   origin: string | null,
-  env: Env,
   options: CorsOptions = {},
 ) {
   const headers = new Headers(response.headers);
 
-  if (isAllowedOrigin(origin, env) && origin) {
+  appendVaryOrigin(headers);
+
+  if (origin && isAllowedOrigin(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Vary", "Origin");
 
     if (options.credentials) {
       headers.set("Access-Control-Allow-Credentials", "true");

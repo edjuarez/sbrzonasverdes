@@ -1,3 +1,4 @@
+import { apiUrl } from "../../../services/api";
 import type {
   AdminAuthConfig,
   AdminGalleryContent,
@@ -11,9 +12,6 @@ import type {
   EditableHomeSection,
   HomeMediaUploadResponse,
 } from "../types";
-
-const RAW_API_URL = import.meta.env.VITE_API_URL as string | undefined;
-const API_URL = (RAW_API_URL ?? "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -59,16 +57,6 @@ function formatWait(seconds: number) {
   }
 
   return `${Math.max(1, Math.round(seconds))} s`;
-}
-
-function apiUrl(path: string) {
-  if (!API_URL) {
-    throw new ApiError(
-      "La API no está configurada. Falta VITE_API_URL en el entorno.",
-    );
-  }
-
-  return `${API_URL}${path}`;
 }
 
 function isRawBody(body: unknown): body is BodyInit {
@@ -179,7 +167,7 @@ async function request<T>(
 
   if (data === null) {
     throw new ApiError(
-      "La API devolvió una respuesta inválida. Verificá que VITE_API_URL apunte al Worker.",
+      "La API devolvió una respuesta inválida. Verificá que la URL de la API apunte al Worker.",
       response.status,
     );
   }

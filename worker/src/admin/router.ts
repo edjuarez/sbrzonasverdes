@@ -49,7 +49,7 @@ function decodeSegment(value: string) {
   }
 }
 
-function adminCors(response: Response, request: Request, env: Env) {
+function adminCors(response: Response, request: Request) {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
 
@@ -59,7 +59,7 @@ function adminCors(response: Response, request: Request, env: Env) {
     headers,
   });
 
-  return withCors(wrapped, getOrigin(request), env, {
+  return withCors(wrapped, getOrigin(request), {
     credentials: true,
     methods: "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     allowHeaders: "Content-Type, X-CSRF-Token",
@@ -338,40 +338,37 @@ export async function handleAdminRequest(
 
   const origin = getOrigin(request);
 
-  if (origin && !isAllowedOrigin(origin, env)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return adminCors(
       jsonResponse({ error: "Origen no permitido" }, 403),
       request,
-      env,
     );
   }
 
   if (request.method === "OPTIONS") {
-    if (!isAllowedOrigin(origin, env)) {
-      return adminCors(new Response(null, { status: 403 }), request, env);
+    if (!isAllowedOrigin(origin)) {
+      return adminCors(new Response(null, { status: 403 }), request);
     }
 
-    return adminCors(new Response(null, { status: 204 }), request, env);
+    return adminCors(new Response(null, { status: 204 }), request);
   }
 
   const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method);
 
-  if (unsafe && !isAllowedOrigin(origin, env)) {
+  if (unsafe && !isAllowedOrigin(origin)) {
     return adminCors(
       jsonResponse({ error: "Origen no permitido" }, 403),
       request,
-      env,
     );
   }
 
   try {
-    return adminCors(await dispatch(request, env, url), request, env);
+    return adminCors(await dispatch(request, env, url), request);
   } catch (error) {
     if (error instanceof HttpError) {
       return adminCors(
         jsonResponse({ error: error.message }, error.status, error.headers),
         request,
-        env,
       );
     }
 
@@ -383,7 +380,6 @@ export async function handleAdminRequest(
     return adminCors(
       jsonResponse({ error: "Error interno del servidor" }, 500),
       request,
-      env,
     );
   }
 }

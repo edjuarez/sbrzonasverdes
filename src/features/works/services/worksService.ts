@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiUrl } from "../../../services/api";
 
 export interface WorkMedia {
   id: string;
@@ -18,7 +18,7 @@ export interface Work {
 }
 
 export async function getWorks(): Promise<Work[]> {
-  const response = await fetch(`${API_URL}/api/works`);
+  const response = await fetch(apiUrl("/api/works"));
 
   if (!response.ok) {
     throw new Error("No se pudieron obtener los trabajos");

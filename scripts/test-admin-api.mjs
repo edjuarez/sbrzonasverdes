@@ -24,6 +24,13 @@ const wranglerBin = path.join(root, "node_modules", "wrangler", "bin", "wrangler
 const CONFIG_PATH = "worker/wrangler.jsonc";
 const DB_NAME = "sbr-zonas-verdes-db";
 const ALLOWED_ORIGIN = "http://localhost:5173";
+const LOCALHOST_LOOPBACK_ORIGIN = "http://127.0.0.1:5173";
+const PRODUCTION_ORIGIN = "https://sbr-zonas-verdes.pages.dev";
+const PREVIEW_ORIGIN = "https://914173b7.sbr-zonas-verdes.pages.dev";
+const BRANCH_PREVIEW_ORIGIN = "https://rama-prueba.sbr-zonas-verdes.pages.dev";
+const INVALID_PAGES_ORIGIN = "https://otro-proyecto.pages.dev";
+const SIMILAR_ORIGIN = "https://sbr-zonas-verdes-api.pages.dev";
+const EXTERNAL_ORIGIN = "https://origen-malicioso.example";
 const TEST_USERNAME = "admin";
 const TEST_PASSWORD = "Prueba-Local-2026!";
 const SESSION_SECRET = "test-session-secret-para-pruebas-locales-0123456789abcdef";
@@ -385,8 +392,63 @@ async function main() {
     check(
       "CORS público permite origen configurado",
       publicCors.headers.get("access-control-allow-origin") === ALLOWED_ORIGIN &&
-        !publicCors.headers.get("access-control-allow-credentials"),
+        !publicCors.headers.get("access-control-allow-credentials") &&
+        (publicCors.headers.get("vary") ?? "").includes("Origin"),
     );
+    const productionCors = await send("/api/health", {
+      origin: PRODUCTION_ORIGIN,
+    });
+    check(
+      "CORS público permite origen estable de producción",
+      productionCors.status === 200 &&
+        productionCors.headers.get("access-control-allow-origin") ===
+          PRODUCTION_ORIGIN &&
+        (productionCors.headers.get("vary") ?? "").includes("Origin"),
+    );
+    const previewCors = await send("/api/health", { origin: PREVIEW_ORIGIN });
+    check(
+      "CORS público permite preview legítima",
+      previewCors.status === 200 &&
+        previewCors.headers.get("access-control-allow-origin") === PREVIEW_ORIGIN,
+    );
+    const branchPreviewCors = await send("/api/health", {
+      origin: BRANCH_PREVIEW_ORIGIN,
+    });
+    check(
+      "CORS público permite alias de rama de preview",
+      branchPreviewCors.status === 200 &&
+        branchPreviewCors.headers.get("access-control-allow-origin") ===
+          BRANCH_PREVIEW_ORIGIN,
+    );
+    const loopbackCors = await send("/api/health", {
+      origin: LOCALHOST_LOOPBACK_ORIGIN,
+    });
+    check(
+      "CORS público permite 127.0.0.1 local",
+      loopbackCors.status === 200 &&
+        loopbackCors.headers.get("access-control-allow-origin") ===
+          LOCALHOST_LOOPBACK_ORIGIN,
+    );
+    for (const [label, origin] of [
+      ["otro proyecto de pages.dev", INVALID_PAGES_ORIGIN],
+      ["dominio similar", SIMILAR_ORIGIN],
+      ["dominio externo", EXTERNAL_ORIGIN],
+    ]) {
+      const rejected = await send("/api/health", { origin });
+      const rejectedOptions = await send("/api/health", {
+        method: "OPTIONS",
+        origin,
+      });
+      check(
+        `CORS público rechaza ${label} en GET y OPTIONS`,
+        rejected.status === 403 &&
+          !rejected.headers.get("access-control-allow-origin") &&
+          rejectedOptions.status === 403 &&
+          !rejectedOptions.headers.get("access-control-allow-origin") &&
+          !rejectedOptions.headers.get("access-control-allow-methods") &&
+          !rejectedOptions.headers.get("access-control-allow-headers"),
+      );
+    }
     const publicOptions = await send("/api/home", {
       method: "OPTIONS",
       origin: ALLOWED_ORIGIN,
@@ -394,7 +456,16 @@ async function main() {
     check(
       "preflight público responde 204",
       publicOptions.status === 204 &&
-        publicOptions.headers.get("access-control-allow-methods") === "GET, OPTIONS",
+        publicOptions.headers.get("access-control-allow-origin") ===
+          ALLOWED_ORIGIN &&
+        publicOptions.headers.get("access-control-allow-methods") === "GET, OPTIONS" &&
+        !publicOptions.headers.get("access-control-allow-credentials") &&
+        (publicOptions.headers.get("vary") ?? "").includes("Origin"),
+    );
+    const publicNoOrigin = await send("/api/works");
+    check(
+      "ruta pública sin Origin sigue funcionando",
+      publicNoOrigin.status === 200,
     );
 
     const badMediaKey = await send("/api/media?key=../secreto");
@@ -407,6 +478,33 @@ async function main() {
       origin: ALLOWED_ORIGIN,
     });
     check("endpoint admin sin sesión devuelve 401", noAuthSettings.status === 401);
+    const noOriginAdminSettings = await send("/api/admin/settings");
+    check(
+      "ruta admin sin Origin y sin sesión devuelve 401",
+      noOriginAdminSettings.status === 401 &&
+        !noOriginAdminSettings.headers.get("access-control-allow-origin"),
+    );
+    const adminPreviewCors = await send("/api/admin/auth-config", {
+      origin: PREVIEW_ORIGIN,
+    });
+    check(
+      "ruta admin permite preview legítima con credenciales",
+      adminPreviewCors.status === 200 &&
+        adminPreviewCors.headers.get("access-control-allow-origin") ===
+          PREVIEW_ORIGIN &&
+        adminPreviewCors.headers.get("access-control-allow-credentials") ===
+          "true" &&
+        (adminPreviewCors.headers.get("vary") ?? "").includes("Origin"),
+    );
+    const adminProductionCors = await send("/api/admin/auth-config", {
+      origin: PRODUCTION_ORIGIN,
+    });
+    check(
+      "ruta admin permite origen estable de producción",
+      adminProductionCors.status === 200 &&
+        adminProductionCors.headers.get("access-control-allow-origin") ===
+          PRODUCTION_ORIGIN,
+    );
 
     const authConfig = await send("/api/admin/auth-config");
     const authConfigJson = authConfig.json();
@@ -448,9 +546,12 @@ async function main() {
       optionsAllowed.status === 204 &&
         optionsAllowed.headers.get("access-control-allow-origin") === ALLOWED_ORIGIN &&
         optionsAllowed.headers.get("access-control-allow-credentials") === "true" &&
+        optionsAllowed.headers.get("access-control-allow-methods") ===
+          "GET, POST, PUT, PATCH, DELETE, OPTIONS" &&
         (optionsAllowed.headers.get("access-control-allow-headers") ?? "").includes(
           "X-CSRF-Token",
-        ),
+        ) &&
+        (optionsAllowed.headers.get("vary") ?? "").includes("Origin"),
     );
 
     const optionsBad = await send("/api/admin/login", {
@@ -459,7 +560,11 @@ async function main() {
     });
     check(
       "preflight admin rechaza origen no permitido",
-      optionsBad.status === 403 && !optionsBad.headers.get("access-control-allow-origin"),
+      optionsBad.status === 403 &&
+        !optionsBad.headers.get("access-control-allow-origin") &&
+        !optionsBad.headers.get("access-control-allow-credentials") &&
+        !optionsBad.headers.get("access-control-allow-methods") &&
+        !optionsBad.headers.get("access-control-allow-headers"),
     );
 
     const wrongLogin = await send("/api/admin/login", {

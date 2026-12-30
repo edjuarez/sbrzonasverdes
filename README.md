@@ -16,11 +16,7 @@ Instalar dependencias:
 npm install
 ```
 
-Configurar la URL de la API en `.env.local` (debe apuntar al Worker, no al servidor de Vite):
-
-```env
-VITE_API_URL=http://127.0.0.1:8787
-```
+La URL de la API está centralizada en `src/services/api.ts`: en desarrollo apunta a `http://localhost:8787` y en producción usa la URL estable del Worker. No hace falta configurar `VITE_API_URL`.
 
 Crear el administrador local (aplica las migraciones en D1 local, genera `SESSION_SECRET` en `worker/.dev.vars` y pide usuario/contraseña de forma interactiva):
 
@@ -95,7 +91,7 @@ Rutas del panel (layout propio, sin navbar ni footer públicos):
 - Las operaciones de escritura requieren el header `X-CSRF-Token` y un `Origin` permitido. Las rutas admin rechazan orígenes no permitidos.
 - El login limita a 5 intentos fallidos cada 15 minutos por IP y usuario; al superarlo responde `429` con `Retry-After`.
 - Si falta `SESSION_SECRET` o mide menos de 32 caracteres, el login responde `503`; los endpoints públicos siguen funcionando.
-- Orígenes permitidos por defecto: `http://localhost:5173`, `http://127.0.0.1:5173`, `https://914173b7.sbr-zonas-verdes.pages.dev` y `https://sbr-zonas-verdes.pages.dev`. Se pueden reemplazar con la variable/secreto `ALLOWED_ORIGINS` (lista separada por comas).
+- Orígenes permitidos automáticamente: `http://localhost:<puerto>`, `http://127.0.0.1:<puerto>`, `https://sbr-zonas-verdes.pages.dev` y las previews legítimas de `sbr-zonas-verdes.pages.dev` (como `https://<hash>.sbr-zonas-verdes.pages.dev` o alias de rama). Otros dominios y otros proyectos de `pages.dev` son rechazados. No se requiere configurar `ALLOWED_ORIGINS`.
 
 > En producción, si el frontend está en `*.pages.dev` y el Worker en `*.workers.dev`, la cookie de sesión es de terceros y algunos navegadores o modos de privacidad pueden bloquearla. Para evitarlo, serví la API bajo el mismo dominio (dominio personalizado o proxy).
 
@@ -190,8 +186,7 @@ El despliegue no es automático. Orden recomendado para producción:
    npx wrangler deploy --config worker/wrangler.jsonc
    ```
 
-3. Si usás un dominio distinto a los orígenes por defecto, configurar `ALLOWED_ORIGINS` como variable o secreto del Worker (lista separada por comas).
-4. Crear `SESSION_SECRET` remoto si falta y crear el administrador si todavía no existe:
+3. Crear `SESSION_SECRET` remoto si falta y crear el administrador si todavía no existe:
 
    ```bash
    npm run auth:setup -- --remote
@@ -199,7 +194,7 @@ El despliegue no es automático. Orden recomendado para producción:
 
    No hay usuario ni contraseña por defecto; el comando pide usuario y contraseña de forma interactiva (mínimo 8 caracteres) y no muestra la contraseña al escribirla.
 
-5. Construir el frontend con `VITE_API_URL` apuntando a la URL pública del Worker y desplegar el contenido de `dist/` en Cloudflare Pages:
+4. Construir el frontend y desplegar el contenido de `dist/` en Cloudflare Pages:
 
    ```bash
    npm run build

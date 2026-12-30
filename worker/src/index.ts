@@ -1,5 +1,6 @@
 import { HttpError } from "./admin/http";
 import { handleAdminRequest } from "./admin/router";
+import { isAllowedOrigin, withCors } from "./cors";
 import type { Env } from "./env";
 import {
   handleGetPublicGallery,
@@ -22,34 +23,6 @@ interface WorkMediaRow {
   position: number;
 }
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "https://914173b7.sbr-zonas-verdes.pages.dev",
-  "https://sbr-zonas-verdes.pages.dev",
-  "https://408e927d.sbr-zonas-verdes.pages.dev",
-  "https://84bc5ee1.sbr-zonas-verdes.pages.dev",
-  "https://154a0e79.sbr-zonas-verdes.pages.dev"
-];
-
-function addCorsHeaders(response: Response, origin: string | null) {
-  const headers = new Headers(response.headers);
-
-  if (origin && allowedOrigins.includes(origin)) {
-    headers.set("Access-Control-Allow-Origin", origin);
-  }
-
-  headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type");
-  headers.set("Vary", "Origin");
-
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -60,8 +33,15 @@ export default {
       return adminResponse;
     }
 
+    if (origin && !isAllowedOrigin(origin)) {
+      return withCors(
+        Response.json({ error: "Origen no permitido" }, { status: 403 }),
+        origin,
+      );
+    }
+
     if (request.method === "OPTIONS") {
-      return addCorsHeaders(
+      return withCors(
         new Response(null, { status: 204 }),
         origin,
       );
@@ -69,7 +49,7 @@ export default {
 
     // HEALTH CHECK
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return addCorsHeaders(
+      return withCors(
         Response.json({
           status: "ok",
           service: "sbr-zonas-verdes-api",
@@ -95,14 +75,14 @@ export default {
           ]),
         );
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(homeContent),
           origin,
         );
       } catch (error) {
         console.error("Error fetching home content:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch home content" },
             { status: 500 },
@@ -129,7 +109,7 @@ export default {
           .first<{ content: string }>();
 
         if (!result) {
-          return addCorsHeaders(
+          return withCors(
             Response.json(
               { error: "Section not found" },
               { status: 404 },
@@ -138,14 +118,14 @@ export default {
           );
         }
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(JSON.parse(result.content)),
           origin,
         );
       } catch (error) {
         console.error("Error fetching home section:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch home section" },
             { status: 500 },
@@ -157,14 +137,14 @@ export default {
 
     if (url.pathname === "/api/gallery" && request.method === "GET") {
       try {
-        return addCorsHeaders(
+        return withCors(
           await handleGetPublicGallery(env, url.origin),
           origin,
         );
       } catch (error) {
         console.error("Error fetching public gallery:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch gallery" },
             { status: 500 },
@@ -181,13 +161,13 @@ export default {
     if (galleryMediaMatch?.[1] && request.method === "GET") {
       try {
         const itemId = decodeURIComponent(galleryMediaMatch[1]);
-        return addCorsHeaders(
+        return withCors(
           await handleGetPublicGalleryMedia(request, env, itemId),
           origin,
         );
       } catch (error) {
         if (error instanceof HttpError) {
-          return addCorsHeaders(
+          return withCors(
             Response.json(
               { error: error.message },
               { status: error.status },
@@ -197,7 +177,7 @@ export default {
         }
 
         if (error instanceof URIError) {
-          return addCorsHeaders(
+          return withCors(
             Response.json(
               { error: "Elemento no encontrado" },
               { status: 404 },
@@ -208,7 +188,7 @@ export default {
 
         console.error("Error fetching gallery media:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch gallery media" },
             { status: 500 },
@@ -230,7 +210,7 @@ export default {
           .first<{ content: string }>();
 
         if (!result) {
-          return addCorsHeaders(
+          return withCors(
             Response.json(
               { error: "Business settings not found" },
               { status: 404 },
@@ -239,14 +219,14 @@ export default {
           );
         }
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(JSON.parse(result.content)),
           origin,
         );
       } catch (error) {
         console.error("Error fetching business settings:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch business settings" },
             { status: 500 },
@@ -296,14 +276,14 @@ export default {
             })),
         }));
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(worksWithMedia),
           origin,
         );
       } catch (error) {
         console.error("Error fetching works:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch works" },
             { status: 500 },
@@ -318,7 +298,7 @@ export default {
         const key = url.searchParams.get("key");
 
         if (!key || !key.startsWith("home/")) {
-          return addCorsHeaders(
+          return withCors(
             new Response("Invalid media key", { status: 400 }),
             origin,
           );
@@ -327,7 +307,7 @@ export default {
         const object = await env.MEDIA.get(key);
 
         if (!object) {
-          return addCorsHeaders(
+          return withCors(
             new Response("File not found", { status: 404 }),
             origin,
           );
@@ -338,14 +318,14 @@ export default {
         headers.set("ETag", object.httpEtag);
         headers.set("Cache-Control", "public, max-age=3600");
 
-        return addCorsHeaders(
+        return withCors(
           new Response(object.body, { headers }),
           origin,
         );
       } catch (error) {
         console.error("Error fetching home media:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch home media" },
             { status: 500 },
@@ -374,7 +354,7 @@ export default {
           .first<{ object_key: string }>();
 
         if (!media) {
-          return addCorsHeaders(
+          return withCors(
             new Response("Media not found", { status: 404 }),
             origin,
           );
@@ -383,7 +363,7 @@ export default {
         const object = await env.MEDIA.get(media.object_key);
 
         if (!object) {
-          return addCorsHeaders(
+          return withCors(
             new Response("File not found", { status: 404 }),
             origin,
           );
@@ -394,14 +374,14 @@ export default {
         headers.set("ETag", object.httpEtag);
         headers.set("Cache-Control", "public, max-age=3600");
 
-        return addCorsHeaders(
+        return withCors(
           new Response(object.body, { headers }),
           origin,
         );
       } catch (error) {
         console.error("Error fetching media:", error);
 
-        return addCorsHeaders(
+        return withCors(
           Response.json(
             { error: "Could not fetch media" },
             { status: 500 },
@@ -411,7 +391,7 @@ export default {
       }
     }
 
-    return addCorsHeaders(
+    return withCors(
       new Response("Not Found", { status: 404 }),
       origin,
     );

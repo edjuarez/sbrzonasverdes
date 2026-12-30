@@ -1,7 +1,6 @@
 
+import { apiUrl } from "../../../services/api";
 import type { BenefitIconId } from "../benefitIcons";
-
-const API_URL = import.meta.env.VITE_API_URL;
 
 export interface MediaItem {
   image: string;
@@ -76,11 +75,7 @@ export interface HomeContent {
 }
 
 async function fetchHomeData<T>(endpoint: string): Promise<T> {
-  if (!API_URL) {
-    throw new Error("VITE_API_URL no está configurada.");
-  }
-
-  const response = await fetch(`${API_URL}${endpoint}`);
+  const response = await fetch(apiUrl(endpoint));
 
   if (!response.ok) {
     throw new Error(`Error al obtener contenido: ${response.status}`);
@@ -103,5 +98,5 @@ export function getHomeSection<K extends keyof HomeContent>(
 
 // Convierte una clave de R2 en la URL del endpoint multimedia del Worker.
 export function getMediaUrl(key: string): string {
-  return `${API_URL}/api/media?key=${encodeURIComponent(key)}`;
+  return apiUrl(`/api/media?key=${encodeURIComponent(key)}`);
 }

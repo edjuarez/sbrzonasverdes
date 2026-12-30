@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiUrl } from "./api";
 
 export interface SiteSettings {
   name: string;
@@ -15,7 +15,7 @@ export interface SiteSettings {
 }
 
 export async function getSiteSettings(): Promise<SiteSettings> {
-  const response = await fetch(`${API_URL}/api/settings`);
+  const response = await fetch(apiUrl("/api/settings"));
 
   if (!response.ok) {
     throw new Error("No se pudo obtener la configuración del sitio");

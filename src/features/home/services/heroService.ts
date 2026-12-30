@@ -1,3 +1,4 @@
+import { apiUrl } from "../../../services/api";
 
 export interface HeroSlide {
   image: string;
@@ -12,10 +13,8 @@ export interface HeroContent {
   slides: HeroSlide[];
 }
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 export async function getHeroContent(): Promise<HeroContent> {
-  const response = await fetch(`${API_URL}/api/home/hero`);
+  const response = await fetch(apiUrl("/api/home/hero"));
 
   if (!response.ok) {
     throw new Error('No se pudo obtener el contenido del Hero');
@@ -25,5 +24,5 @@ export async function getHeroContent(): Promise<HeroContent> {
 }
 
 export function getHeroImageUrl(key: string): string {
-  return `${API_URL}/api/media?key=${encodeURIComponent(key)}`;
+  return apiUrl(`/api/media?key=${encodeURIComponent(key)}`);
 }

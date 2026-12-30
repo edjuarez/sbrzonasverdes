@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiUrl } from "../../../services/api";
 
 export type GalleryMediaType = "image" | "video";
 
@@ -18,7 +18,7 @@ export interface GalleryContent {
 }
 
 export async function getGallery(): Promise<GalleryContent> {
-  const response = await fetch(`${API_URL}/api/gallery`);
+  const response = await fetch(apiUrl("/api/gallery"));
 
   if (!response.ok) {
     throw new Error("No se pudo obtener la galería");
