@@ -1,13 +1,6 @@
-import {
-  FiUserCheck,
-  FiShield,
-  FiLayers,
-  FiMapPin,
-} from 'react-icons/fi';
 import { useHomeContent } from '../../../contexts/homeContent';
+import { getBenefitIcon } from '../benefitIcons';
 import { getBenefitsContent } from '../defaultContent';
-
-const benefitIcons = [FiUserCheck, FiShield, FiLayers, FiMapPin];
 
 export default function Benefits() {
   const { content } = useHomeContent();
@@ -45,7 +38,7 @@ export default function Benefits() {
         {/* Benefits */}
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
           {benefits.items.map((benefit, index) => {
-            const Icon = benefitIcons[index % benefitIcons.length];
+            const Icon = getBenefitIcon(benefit.icon);
 
             return (
               <article

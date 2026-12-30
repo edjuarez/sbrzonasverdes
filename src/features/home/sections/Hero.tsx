@@ -1,5 +1,5 @@
 
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiBriefcase } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import HeroGallery from '../components/HeroGallery';
 import {
@@ -57,6 +57,7 @@ console.log('Hero images:', heroImages);
             className="inline-flex items-center gap-3 rounded-md bg-accent px-7 py-3.5 text-sm font-semibold text-primary transition-colors hover:bg-accent-hover"
           >
             Ver trabajos
+            <FiBriefcase size={18} />
           </Link>
         </div>
       </div>

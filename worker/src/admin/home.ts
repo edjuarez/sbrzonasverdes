@@ -20,6 +20,19 @@ export const HOME_SECTIONS = [
   "footer",
 ] as const;
 
+const BENEFIT_ICONS = [
+  "FiCheckCircle",
+  "FiShield",
+  "FiUserCheck",
+  "FiClock",
+  "FiAward",
+  "FiFeather",
+  "FiHeart",
+  "FiTool",
+] as const;
+
+type BenefitIcon = (typeof BENEFIT_ICONS)[number];
+
 export type EditableHomeSection = (typeof HOME_SECTIONS)[number];
 
 interface HomeRow {
@@ -147,6 +160,28 @@ async function validateServices(value: unknown, env: Env) {
   };
 }
 
+function validateBenefitIcon(value: unknown, field: string): BenefitIcon {
+  if (value === undefined || value === null) {
+    return "FiCheckCircle";
+  }
+
+  if (typeof value !== "string") {
+    throw new HttpError(400, `${field} inválido`);
+  }
+
+  const icon = value.trim();
+
+  if (!icon) {
+    return "FiCheckCircle";
+  }
+
+  if (!(BENEFIT_ICONS as readonly string[]).includes(icon)) {
+    throw new HttpError(400, `${field} no es un icono válido`);
+  }
+
+  return icon as BenefitIcon;
+}
+
 function validateBenefits(value: unknown) {
   const data = asRecord(value);
   const items = arrayValue(data.items, "Los beneficios", 60).map((entry, index) => {
@@ -157,6 +192,10 @@ function validateBenefits(value: unknown) {
         item.description,
         `La descripción del beneficio ${index + 1}`,
         800,
+      ),
+      icon: validateBenefitIcon(
+        item.icon,
+        `El icono del beneficio ${index + 1}`,
       ),
     };
   });

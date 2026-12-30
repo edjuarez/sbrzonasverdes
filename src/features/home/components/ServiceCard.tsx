@@ -31,7 +31,7 @@ export default function ServiceCard({
         </p>
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 bg-gradient-to-t from-black/60 to-transparent p-6 pt-16 md:p-8 md:pt-20">
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 bg-gradient-to-t from-black/60 to-transparent p-6 md:p-8">
         <h3 className="text-2xl font-semibold text-white md:text-3xl lg:text-4xl">
           {title}
         </h3>

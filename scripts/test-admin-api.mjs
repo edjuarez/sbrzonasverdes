@@ -900,15 +900,60 @@ async function main() {
         title: "Beneficios Prueba",
         description: "Descripción de Beneficios",
         items: [
-          { title: "Beneficio 1", description: "Detalle 1" },
+          { title: "Beneficio 1", description: "Detalle 1", icon: "FiShield" },
           { title: "Beneficio 2", description: "Detalle 2" },
         ],
       },
       { cookie, csrf },
     );
     check(
-      "actualiza Beneficios",
-      updateBenefits.status === 200 && updateBenefits.json().items.length === 2,
+      "actualiza Beneficios con iconos por elemento",
+      updateBenefits.status === 200 &&
+        updateBenefits.json().items.length === 2 &&
+        updateBenefits.json().items[0].icon === "FiShield" &&
+        updateBenefits.json().items[1].icon === "FiCheckCircle",
+    );
+
+    const rereadBenefits = await adminJson(
+      "/api/admin/home/benefits",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "admin relee los iconos guardados de Beneficios",
+      rereadBenefits.status === 200 &&
+        rereadBenefits.json().items[0].icon === "FiShield" &&
+        rereadBenefits.json().items[1].icon === "FiCheckCircle",
+    );
+
+    const publicBenefits = await send("/api/home/benefits");
+    check(
+      "Beneficios público expone los iconos guardados",
+      publicBenefits.status === 200 &&
+        publicBenefits.json().items[0].icon === "FiShield" &&
+        publicBenefits.json().items[1].icon === "FiCheckCircle",
+    );
+
+    const invalidBenefitIcon = await adminJson(
+      "/api/admin/home/benefits",
+      "PUT",
+      {
+        title: "Beneficios Prueba",
+        description: "Descripción de Beneficios",
+        items: [
+          {
+            title: "Beneficio inválido",
+            description: "Detalle inválido",
+            icon: "FiInexistente",
+          },
+        ],
+      },
+      { cookie, csrf },
+    );
+    check(
+      "Beneficios rechaza identificadores de icono inválidos",
+      invalidBenefitIcon.status === 400,
     );
 
     const updateContact = await adminJson(

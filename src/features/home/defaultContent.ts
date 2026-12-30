@@ -6,6 +6,7 @@ import type {
   HeroContent,
   ServicesContent,
 } from "./services/homeService";
+import { normalizeBenefitIconId } from "./benefitIcons";
 
 export const defaultBenefitsContent: BenefitsContent = {
   title: "Nos ocupamos de tus espacios para que vos los disfrutes.",
@@ -16,21 +17,25 @@ export const defaultBenefitsContent: BenefitsContent = {
       title: "Atención personalizada",
       description:
         "Nos adaptamos a las necesidades de cada cliente y de cada espacio.",
+      icon: "FiCheckCircle",
     },
     {
       title: "Profesionalidad",
       description:
         "Trabajamos con responsabilidad, compromiso y atención al detalle.",
+      icon: "FiCheckCircle",
     },
     {
       title: "Servicios integrales",
       description:
         "Piscinas y jardinería en un mismo lugar, para facilitarte las cosas.",
+      icon: "FiCheckCircle",
     },
     {
       title: "Cercanía",
       description:
         "Ofrecemos nuestros servicios en Elche y localidades cercanas.",
+      icon: "FiCheckCircle",
     },
   ],
 };
@@ -101,7 +106,13 @@ export function getBenefitsContent(
     title: stored?.title?.trim() || defaultBenefitsContent.title,
     description:
       stored?.description?.trim() || defaultBenefitsContent.description,
-    items: stored?.items?.length ? stored.items : defaultBenefitsContent.items,
+    items: (stored?.items?.length
+      ? stored.items
+      : defaultBenefitsContent.items
+    ).map((item) => ({
+      ...item,
+      icon: normalizeBenefitIconId(item.icon),
+    })),
   };
 }
 

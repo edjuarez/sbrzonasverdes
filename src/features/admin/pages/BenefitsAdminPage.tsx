@@ -20,6 +20,8 @@ import {
 } from "../components/AdminUi";
 import { useSectionEditor } from "../hooks/useSectionEditor";
 import { cardClass, iconButtonClass } from "../styles";
+import { BenefitIconPicker } from "../components/BenefitIconPicker";
+import { DEFAULT_BENEFIT_ICON_ID } from "../../home/benefitIcons";
 import { getBenefitsContent } from "../../home/defaultContent";
 import type { BenefitsContent } from "../../home/services/homeService";
 
@@ -43,7 +45,10 @@ export default function BenefitsAdminPage() {
     setClientError(null);
     updateForm((current) => ({
       ...current,
-      items: [...current.items, { title: "", description: "" }],
+      items: [
+        ...current.items,
+        { title: "", description: "", icon: DEFAULT_BENEFIT_ICON_ID },
+      ],
     }));
   };
 
@@ -108,6 +113,7 @@ export default function BenefitsAdminPage() {
       items: form.items.map((item) => ({
         title: item.title.trim(),
         description: item.description.trim(),
+        icon: item.icon ?? DEFAULT_BENEFIT_ICON_ID,
       })),
     });
   };
@@ -131,7 +137,7 @@ export default function BenefitsAdminPage() {
     <div>
       <PageHeader
         title="Beneficios"
-        description="Editá los motivos por los que elegir el negocio. Los íconos se asignan automáticamente según la posición."
+        description="Editá los motivos por los que elegir el negocio y seleccioná un ícono para cada uno."
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -188,8 +194,8 @@ export default function BenefitsAdminPage() {
               <h2 className="text-lg font-medium text-primary">Beneficios</h2>
               <p className="mt-1 text-sm text-muted">
                 {form.items.length} beneficio
-                {form.items.length === 1 ? "" : "s"}. Los íconos se repiten
-                cada cuatro posiciones.
+                {form.items.length === 1 ? "" : "s"}. Cada beneficio puede tener
+                su propio ícono.
               </p>
             </div>
 
@@ -295,6 +301,15 @@ export default function BenefitsAdminPage() {
                         placeholder="Descripción del beneficio"
                       />
                     </Field>
+                  </div>
+
+                  <div className="mt-4">
+                    <BenefitIconPicker
+                      idPrefix={`benefit-${index}`}
+                      value={item.icon ?? DEFAULT_BENEFIT_ICON_ID}
+                      onChange={(icon) => updateItem(index, { icon })}
+                      disabled={saving}
+                    />
                   </div>
                 </article>
               ))}

@@ -202,6 +202,18 @@ export default function Footer() {
               Política de cookies
             </Link>
           </div>
+
+          <p>
+            Hecho por{' '}
+            <a
+              href="https://tuchidigital.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white/80 transition-colors hover:text-secondary-light"
+            >
+              Tuchi Digital
+            </a>
+          </p>
         </div>
       </div>
     </footer>

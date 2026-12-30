@@ -5,7 +5,8 @@ export const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:5173",
   "https://914173b7.sbr-zonas-verdes.pages.dev",
   "https://sbr-zonas-verdes.pages.dev",
-  "https://408e927d.sbr-zonas-verdes.pages.dev"
+  "https://408e927d.sbr-zonas-verdes.pages.dev",
+  "https://84bc5ee1.sbr-zonas-verdes.pages.dev"
 ];
 
 export function getAllowedOrigins(env: Env) {
