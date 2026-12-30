@@ -1,5 +1,10 @@
+import { HttpError } from "./admin/http";
 import { handleAdminRequest } from "./admin/router";
 import type { Env } from "./env";
+import {
+  handleGetPublicGallery,
+  handleGetPublicGalleryMedia,
+} from "./gallery";
 
 interface WorkRow {
   id: string;
@@ -141,6 +146,69 @@ export default {
         return addCorsHeaders(
           Response.json(
             { error: "Could not fetch home section" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
+    if (url.pathname === "/api/gallery" && request.method === "GET") {
+      try {
+        return addCorsHeaders(
+          await handleGetPublicGallery(env, url.origin),
+          origin,
+        );
+      } catch (error) {
+        console.error("Error fetching public gallery:", error);
+
+        return addCorsHeaders(
+          Response.json(
+            { error: "Could not fetch gallery" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
+    const galleryMediaMatch = url.pathname.match(
+      /^\/api\/gallery\/media\/([^/]+)$/,
+    );
+
+    if (galleryMediaMatch?.[1] && request.method === "GET") {
+      try {
+        const itemId = decodeURIComponent(galleryMediaMatch[1]);
+        return addCorsHeaders(
+          await handleGetPublicGalleryMedia(request, env, itemId),
+          origin,
+        );
+      } catch (error) {
+        if (error instanceof HttpError) {
+          return addCorsHeaders(
+            Response.json(
+              { error: error.message },
+              { status: error.status },
+            ),
+            origin,
+          );
+        }
+
+        if (error instanceof URIError) {
+          return addCorsHeaders(
+            Response.json(
+              { error: "Elemento no encontrado" },
+              { status: 404 },
+            ),
+            origin,
+          );
+        }
+
+        console.error("Error fetching gallery media:", error);
+
+        return addCorsHeaders(
+          Response.json(
+            { error: "Could not fetch gallery media" },
             { status: 500 },
           ),
           origin,

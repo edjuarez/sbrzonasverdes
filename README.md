@@ -1,6 +1,6 @@
 # SBR Zonas Verdes
 
-Sitio web de SBR Zonas Verdes con catálogo de trabajos y panel de administración propio. El frontend está construido con React 19, TypeScript, Vite, Tailwind CSS y React Router; la API y el almacenamiento de medios corren en un Worker de Cloudflare con D1 y R2.
+Sitio web de SBR Zonas Verdes con catálogo de trabajos, galería pública y panel de administración propio. El frontend está construido con React 19, TypeScript, Vite, Tailwind CSS y React Router; la API y el almacenamiento de medios corren en un Worker de Cloudflare con D1 y R2.
 
 ## Requisitos
 
@@ -34,13 +34,19 @@ Iniciar el Worker local:
 npx wrangler dev --config worker/wrangler.jsonc --local
 ```
 
+Si el administrador local ya estaba configurado antes de agregar la Galería, aplicá las migraciones pendientes en D1 local:
+
+```bash
+npx wrangler d1 migrations apply sbr-zonas-verdes-db --local --config worker/wrangler.jsonc
+```
+
 En otra terminal, iniciar el frontend:
 
 ```bash
 npm run dev
 ```
 
-El panel queda disponible en `http://localhost:5173/admin/login`.
+La galería pública queda disponible en `http://localhost:5173/galeria` y el panel en `http://localhost:5173/admin/login`.
 
 > `--local` usa por defecto `worker/.wrangler/state` (versionado en el repo) y `worker/.dev.vars` (ignorado por git). Para no modificar el estado versionado, pasá `--persist-to <carpeta>` tanto a `auth:setup` como a `wrangler dev`; por ejemplo, una carpeta temporal fuera del repositorio.
 
@@ -56,6 +62,7 @@ Rutas del panel (layout propio, sin navbar ni footer públicos):
 | `/admin/about` | Textos e imagen de Nosotros |
 | `/admin/services` | Servicios dinámicos con imágenes |
 | `/admin/projects` | Trabajos: borrador/publicado, textos y multimedia |
+| `/admin/gallery` | Galería: textos, imágenes/videos, orden, borrador/publicado y eliminación |
 | `/admin/benefits` | Beneficios (los iconos se asignan en el frontend) |
 | `/admin/contact` | Título, descripción y texto del botón |
 | `/admin/footer` | Descripción y enlaces |
@@ -64,10 +71,20 @@ Rutas del panel (layout propio, sin navbar ni footer públicos):
 ### Medios
 
 - Imágenes: JPG, PNG, WebP, AVIF y GIF de hasta 10 MB.
-- Videos: MP4 y WebM de hasta 50 MB, permitidos en medios de Trabajos.
+- Videos: MP4 y WebM de hasta 50 MB, permitidos en medios de Trabajos y de Galería.
 - La subida se envía en streaming al Worker, se valida por tipo y bytes reales (firma del archivo), y se guarda en R2 con claves generadas por el servidor.
-- Al reemplazar o quitar medios se borran de R2 solo las claves que ya no están referenciadas por ninguna sección ni trabajo.
+- Al reemplazar o quitar medios, y al eliminar elementos de Galería, se borran de R2 solo las claves que ya no están referenciadas por ninguna sección, trabajo ni elemento de galería.
 - Los medios del Home se sirven por `GET /api/media?key=...`; los de trabajos publicados por `GET /api/media/:mediaId`; las vistas previas autenticadas usan `GET /api/admin/media/:mediaId`.
+- La Galería usa prefijos R2 independientes `gallery/images/` y `gallery/videos/`; sus medios públicos se sirven por `GET /api/gallery/media/:itemId` con soporte de HTTP Range, y sus vistas previas autenticadas por `GET /api/admin/gallery/items/:itemId/media`.
+
+### Galería pública
+
+- Ruta única `/galeria` con filtros locales mediante parámetros de consulta: `?tipo=imagenes` y `?tipo=videos`. Valores inválidos u omitidos muestran todos los elementos.
+- Muestra solo elementos publicados, ordenados por posición. Los borradores y sus archivos no son accesibles públicamente.
+- Las imágenes se amplían en un visor independiente; los videos usan controles nativos, `preload="metadata"`, sin autoplay y `playsInline`.
+- El Worker implementa streaming HTTP Range para los medios de Galería: respuestas `206` con `Content-Range` y `Accept-Ranges: bytes`, y `416` con `Content-Range: bytes */total` para rangos inválidos.
+- Los datos de Galería viven en tablas D1 propias y no modifican ni se mezclan con Trabajos.
+- El título es opcional para imágenes; en videos sigue siendo obligatorio al editarlos.
 
 ### Autenticación y seguridad
 
@@ -91,6 +108,8 @@ Endpoints públicos existentes, sin cambios de contrato:
 - `GET /api/settings`
 - `GET /api/works`
 - `GET /api/media?key=...` y `GET /api/media/:mediaId` (solo medios de trabajos publicados)
+- `GET /api/gallery` (textos y elementos publicados)
+- `GET /api/gallery/media/:itemId` (solo elementos publicados, con HTTP Range)
 
 Endpoints administrativos bajo `/api/admin`, protegidos por sesión (salvo `auth-config` y `login`):
 
@@ -99,6 +118,11 @@ Endpoints administrativos bajo `/api/admin`, protegidos por sesión (salvo `auth
 - `GET|PUT /api/admin/settings`
 - `GET /api/admin/works`, `POST /api/admin/works`, `GET|PATCH|DELETE /api/admin/works/:id`
 - `POST /api/admin/works/:id/media`, `PATCH|DELETE /api/admin/works/:id/media/:mediaId`, `POST /api/admin/works/:id/media/:mediaId/replace`, `PUT /api/admin/works/:id/media/order`
+- `GET /api/admin/gallery`, `PUT /api/admin/gallery/settings`
+- `POST /api/admin/gallery/items?title=...&description=...` (crea un borrador subiendo imagen o video)
+- `PATCH|DELETE /api/admin/gallery/items/:itemId`
+- `PUT /api/admin/gallery/items/order` (recibe `{ itemIds }` con todos los elementos exactamente una vez y actualiza en lote)
+- `GET /api/admin/gallery/items/:itemId/media` (vista previa autenticada con HTTP Range)
 - `POST /api/admin/media?scope=home&section=...`, `POST /api/admin/media/cleanup`, `GET /api/admin/media/:mediaId`
 
 ## D1 y R2
@@ -111,7 +135,12 @@ La migración `0003_create_admin_auth.sql` agrega:
 - `admin_sessions`: hashes de sesiones activas y expiración.
 - `auth_rate_limits`: intentos de login por IP y usuario.
 
-`auth:setup` y `auth:reset-password` aplican las migraciones pendientes del entorno elegido.
+La migración `0004_create_gallery.sql` agrega, de forma independiente de Trabajos:
+
+- `gallery_settings`: fila única (`id = 1`) con título y descripción de la página de Galería.
+- `gallery_items`: elementos con título, descripción, tipo (`image` o `video`), clave R2, estado (`draft` o `published`) y posición; incluye índice por estado y posición.
+
+`auth:setup` y `auth:reset-password` aplican las migraciones pendientes del entorno elegido. Para aplicar solo las migraciones pendientes de Galería en local o producción se puede usar `wrangler d1 migrations apply` con el flag correspondiente.
 
 ## Comandos
 
@@ -143,20 +172,26 @@ npm run typecheck:worker
 npm run test:admin
 ```
 
-`npm run test:admin` levanta un Worker local en un puerto libre con D1/R2 en un directorio temporal propio (no toca `worker/.wrangler/state` ni recursos remotos). Verifica endpoints públicos, CORS, login, CSRF, orígenes, rate limit, expiración y revocación de sesión, CRUD de secciones, configuración y trabajos, subida/validación/reemplazo/orden/limpieza de medios, y la regresión de la API pública.
+`npm run test:admin` levanta un Worker local en un puerto libre con D1/R2 en un directorio temporal propio (no toca `worker/.wrangler/state` ni recursos remotos). Verifica endpoints públicos, CORS, login, CSRF, orígenes, rate limit, expiración y revocación de sesión, CRUD de secciones, configuración, trabajos y galería independiente, subida/validación/reemplazo/orden/limpieza de medios, visibilidad de borradores, streaming HTTP Range de Galería, y la regresión de la API pública.
 
 ## Despliegue
 
 El despliegue no es automático. Orden recomendado para producción:
 
-1. Desplegar el Worker (debe existir antes de ejecutar la configuración remota, porque el CLI consulta sus secretos):
+1. Aplicar las migraciones pendientes en D1 remoto (incluida `0004_create_gallery.sql`):
+
+   ```bash
+   npx wrangler d1 migrations apply sbr-zonas-verdes-db --remote --config worker/wrangler.jsonc
+   ```
+
+2. Desplegar el Worker (debe existir antes de ejecutar la configuración remota, porque el CLI consulta sus secretos):
 
    ```bash
    npx wrangler deploy --config worker/wrangler.jsonc
    ```
 
-2. Si usás un dominio distinto a los orígenes por defecto, configurar `ALLOWED_ORIGINS` como variable o secreto del Worker (lista separada por comas).
-3. Aplicar migraciones, crear `SESSION_SECRET` remoto si falta y crear el administrador:
+3. Si usás un dominio distinto a los orígenes por defecto, configurar `ALLOWED_ORIGINS` como variable o secreto del Worker (lista separada por comas).
+4. Crear `SESSION_SECRET` remoto si falta y crear el administrador si todavía no existe:
 
    ```bash
    npm run auth:setup -- --remote
@@ -164,7 +199,7 @@ El despliegue no es automático. Orden recomendado para producción:
 
    No hay usuario ni contraseña por defecto; el comando pide usuario y contraseña de forma interactiva (mínimo 8 caracteres) y no muestra la contraseña al escribirla.
 
-4. Construir el frontend con `VITE_API_URL` apuntando a la URL pública del Worker y desplegar el contenido de `dist/` en Cloudflare Pages:
+5. Construir el frontend con `VITE_API_URL` apuntando a la URL pública del Worker y desplegar el contenido de `dist/` en Cloudflare Pages:
 
    ```bash
    npm run build

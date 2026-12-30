@@ -1276,6 +1276,616 @@ async function main() {
     );
     check("trabajo eliminado devuelve 404", deletedWorkGet.status === 404);
 
+    console.log("\n== Galería independiente ==");
+    const publicGalleryInitial = await send("/api/gallery", {
+      origin: ALLOWED_ORIGIN,
+    });
+    const publicGalleryInitialJson = publicGalleryInitial.json();
+    check(
+      "galería pública inicia con textos por defecto y sin elementos",
+      publicGalleryInitial.status === 200 &&
+        typeof publicGalleryInitialJson.title === "string" &&
+        publicGalleryInitialJson.title.length > 0 &&
+        typeof publicGalleryInitialJson.description === "string" &&
+        publicGalleryInitialJson.description.length > 0 &&
+        Array.isArray(publicGalleryInitialJson.items) &&
+        publicGalleryInitialJson.items.length === 0 &&
+        publicGalleryInitial.headers.get("access-control-allow-origin") ===
+          ALLOWED_ORIGIN,
+    );
+
+    const galleryWithoutAuth = await send("/api/admin/gallery", {
+      origin: ALLOWED_ORIGIN,
+    });
+    check("galería admin sin sesión devuelve 401", galleryWithoutAuth.status === 401);
+
+    const gallerySettingsNoCsrf = await adminJson(
+      "/api/admin/gallery/settings",
+      "PUT",
+      { title: "Galería Prueba", description: "Descripción de prueba" },
+      { cookie },
+    );
+    check(
+      "galería admin sin CSRF devuelve 403",
+      gallerySettingsNoCsrf.status === 403,
+    );
+
+    const adminGalleryInitial = await adminJson(
+      "/api/admin/gallery",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "admin lee galería vacía con textos por defecto",
+      adminGalleryInitial.status === 200 &&
+        adminGalleryInitial.json().title === publicGalleryInitialJson.title &&
+        adminGalleryInitial.json().description ===
+          publicGalleryInitialJson.description &&
+        adminGalleryInitial.json().items.length === 0,
+    );
+
+    const invalidGallerySettings = await adminJson(
+      "/api/admin/gallery/settings",
+      "PUT",
+      { title: "", description: "Descripción" },
+      { cookie, csrf },
+    );
+    check(
+      "galería rechaza título vacío en textos",
+      invalidGallerySettings.status === 400,
+    );
+
+    const updatedGallerySettings = await adminJson(
+      "/api/admin/gallery/settings",
+      "PUT",
+      {
+        title: "Galería de Prueba",
+        description: "Trabajos y espacios verdes de prueba.",
+      },
+      { cookie, csrf },
+    );
+    const publicGalleryWithSettings = await send("/api/gallery");
+    check(
+      "textos de galería se guardan y reflejan públicamente",
+      updatedGallerySettings.status === 200 &&
+        updatedGallerySettings.json().title === "Galería de Prueba" &&
+        publicGalleryWithSettings.status === 200 &&
+        publicGalleryWithSettings.json().title === "Galería de Prueba" &&
+        publicGalleryWithSettings.json().description ===
+          "Trabajos y espacios verdes de prueba.",
+    );
+
+    const uploadGalleryImage = await mediaUpload(
+      `/api/admin/gallery/items?title=${encodeURIComponent(
+        "Imagen Principal",
+      )}&description=${encodeURIComponent("Descripción de la imagen")}`,
+      media.png,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const galleryImage = uploadGalleryImage.json();
+    check(
+      "sube imagen a galería como borrador",
+      uploadGalleryImage.status === 201 &&
+        galleryImage.id.startsWith("gallery-") &&
+        galleryImage.title === "Imagen Principal" &&
+        galleryImage.description === "Descripción de la imagen" &&
+        galleryImage.media_type === "image" &&
+        galleryImage.status === "draft" &&
+        galleryImage.position === 1 &&
+        galleryImage.url.includes(`/api/admin/gallery/items/${galleryImage.id}/media`),
+    );
+
+    const uploadGalleryVideo = await mediaUpload(
+      `/api/admin/gallery/items?title=${encodeURIComponent("Video Principal")}`,
+      media.mp4,
+      "video/mp4",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const galleryVideo = uploadGalleryVideo.json();
+    check(
+      "sube video MP4 a galería como borrador",
+      uploadGalleryVideo.status === 201 &&
+        galleryVideo.media_type === "video" &&
+        galleryVideo.status === "draft" &&
+        galleryVideo.position === 2,
+    );
+
+    const uploadUntitledGalleryImage = await mediaUpload(
+      "/api/admin/gallery/items",
+      media.png,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const untitledGalleryImage = uploadUntitledGalleryImage.json();
+    check(
+      "sube imagen a galería sin título obligatorio",
+      uploadUntitledGalleryImage.status === 201 &&
+        untitledGalleryImage.title === "" &&
+        untitledGalleryImage.media_type === "image" &&
+        untitledGalleryImage.status === "draft",
+    );
+    const deleteUntitledGalleryImage = await adminJson(
+      `/api/admin/gallery/items/${untitledGalleryImage.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "elimina imagen sin título de galería",
+      deleteUntitledGalleryImage.status === 204,
+    );
+
+    const galleryTitleTooLong = await mediaUpload(
+      `/api/admin/gallery/items?title=${"x".repeat(151)}`,
+      media.png,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "galería rechaza título de elemento mayor a 150 caracteres",
+      galleryTitleTooLong.status === 400,
+    );
+
+    const galleryMismatch = await mediaUpload(
+      "/api/admin/gallery/items?title=Archivo%20Invalido",
+      media.jpeg,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "galería rechaza contenido que no coincide con el MIME declarado",
+      galleryMismatch.status === 415,
+    );
+
+    const galleryVideoMismatch = await mediaUpload(
+      "/api/admin/gallery/items?title=Video%20Invalido",
+      media.webm,
+      "video/mp4",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "galería rechaza video con formato real distinto al declarado",
+      galleryVideoMismatch.status === 415,
+    );
+
+    const galleryBadType = await mediaUpload(
+      "/api/admin/gallery/items?title=Formato%20Invalido",
+      Buffer.from("<svg></svg>"),
+      "image/svg+xml",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check("galería rechaza formato no permitido", galleryBadType.status === 415);
+
+    const galleryOversizedImage = await mediaUpload(
+      "/api/admin/gallery/items?title=Imagen%20Grande",
+      oversizedPng,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "galería rechaza imagen mayor a 10 MB",
+      galleryOversizedImage.status === 413,
+    );
+
+    const publicGalleryWithDrafts = await send("/api/gallery");
+    const galleryImagePublicUrl = `${baseUrl}/api/gallery/media/${encodeURIComponent(
+      galleryImage.id,
+    )}`;
+    const galleryVideoPublicUrl = `${baseUrl}/api/gallery/media/${encodeURIComponent(
+      galleryVideo.id,
+    )}`;
+    const galleryImagePublicDraft = await send(galleryImagePublicUrl);
+    check(
+      "borradores de galería no se exponen públicamente",
+      publicGalleryWithDrafts.status === 200 &&
+        publicGalleryWithDrafts.json().items.length === 0 &&
+        galleryImagePublicDraft.status === 404,
+    );
+
+    const galleryPreviewWithoutAuth = await send(galleryImage.url, {
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "preview de galería requiere sesión",
+      galleryPreviewWithoutAuth.status === 401,
+    );
+
+    const galleryPreviewWithAuth = await send(galleryImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "preview autenticado de imagen de galería",
+      galleryPreviewWithAuth.status === 200 &&
+        galleryPreviewWithAuth.headers.get("content-type")?.startsWith("image/png") &&
+        galleryPreviewWithAuth.headers.get("cache-control") === "private, no-store" &&
+        galleryPreviewWithAuth.buffer.equals(media.png),
+    );
+
+    const galleryEmptyPatch = await adminJson(
+      `/api/admin/gallery/items/${galleryImage.id}`,
+      "PATCH",
+      {},
+      { cookie, csrf },
+    );
+    check(
+      "galería rechaza actualización sin cambios",
+      galleryEmptyPatch.status === 400,
+    );
+
+    const galleryEmptyTitle = await adminJson(
+      `/api/admin/gallery/items/${galleryImage.id}`,
+      "PATCH",
+      { title: "" },
+      { cookie, csrf },
+    );
+    check(
+      "permite quitar el título de una imagen",
+      galleryEmptyTitle.status === 200 && galleryEmptyTitle.json().title === "",
+    );
+
+    const galleryEmptyVideoTitle = await adminJson(
+      `/api/admin/gallery/items/${galleryVideo.id}`,
+      "PATCH",
+      { title: "   " },
+      { cookie, csrf },
+    );
+    check(
+      "galería sigue exigiendo título para videos",
+      galleryEmptyVideoTitle.status === 400,
+    );
+
+    const galleryInvalidStatus = await adminJson(
+      `/api/admin/gallery/items/${galleryImage.id}`,
+      "PATCH",
+      { status: "archivado" },
+      { cookie, csrf },
+    );
+    check(
+      "galería rechaza estado inválido",
+      galleryInvalidStatus.status === 400,
+    );
+
+    const galleryMissingUpdate = await adminJson(
+      "/api/admin/gallery/items/gallery-no-existe",
+      "PATCH",
+      { title: "No existe" },
+      { cookie, csrf },
+    );
+    check(
+      "actualizar elemento inexistente de galería devuelve 404",
+      galleryMissingUpdate.status === 404,
+    );
+
+    const publishGalleryImage = await adminJson(
+      `/api/admin/gallery/items/${galleryImage.id}`,
+      "PATCH",
+      {
+        title: "Imagen Actualizada",
+        description: "Descripción actualizada",
+        status: "published",
+      },
+      { cookie, csrf },
+    );
+    check(
+      "edita y publica imagen de galería",
+      publishGalleryImage.status === 200 &&
+        publishGalleryImage.json().title === "Imagen Actualizada" &&
+        publishGalleryImage.json().description === "Descripción actualizada" &&
+        publishGalleryImage.json().status === "published",
+    );
+
+    const publicGalleryWithImage = await send("/api/gallery");
+    const publicGalleryImage = publicGalleryWithImage
+      .json()
+      .items.find((item) => item.id === galleryImage.id);
+    check(
+      "imagen publicada aparece en galería pública",
+      publicGalleryWithImage.status === 200 &&
+        publicGalleryWithImage.json().items.length === 1 &&
+        publicGalleryImage?.title === "Imagen Actualizada" &&
+        publicGalleryImage?.description === "Descripción actualizada" &&
+        publicGalleryImage?.media_type === "image" &&
+        publicGalleryImage?.url === galleryImagePublicUrl,
+    );
+
+    const publicGalleryImageFile = await send(galleryImagePublicUrl);
+    check(
+      "imagen pública de galería se sirve completa",
+      publicGalleryImageFile.status === 200 &&
+        publicGalleryImageFile.headers.get("content-type")?.startsWith("image/png") &&
+        publicGalleryImageFile.headers.get("cache-control") ===
+          "public, max-age=3600" &&
+        publicGalleryImageFile.headers.get("accept-ranges") === "bytes" &&
+        publicGalleryImageFile.buffer.equals(media.png),
+    );
+
+    const imageRange = await send(galleryImagePublicUrl, {
+      headers: { Range: "bytes=0-7" },
+    });
+    check(
+      "imagen pública de galería responde Range 206",
+      imageRange.status === 206 &&
+        imageRange.headers.get("content-range") ===
+          `bytes 0-7/${media.png.length}` &&
+        imageRange.headers.get("accept-ranges") === "bytes" &&
+        imageRange.buffer.equals(media.png.subarray(0, 8)),
+    );
+
+    const invalidImageRange = await send(galleryImagePublicUrl, {
+      headers: { Range: `bytes=${media.png.length}-` },
+    });
+    check(
+      "rango inválido de galería responde 416 con total",
+      invalidImageRange.status === 416 &&
+        invalidImageRange.headers.get("content-range") ===
+          `bytes */${media.png.length}` &&
+        invalidImageRange.headers.get("accept-ranges") === "bytes",
+    );
+
+    const publishGalleryVideo = await adminJson(
+      `/api/admin/gallery/items/${galleryVideo.id}`,
+      "PATCH",
+      { status: "published" },
+      { cookie, csrf },
+    );
+    const publicGalleryWithVideo = await send("/api/gallery");
+    check(
+      "video publicado aparece ordenado en galería pública",
+      publishGalleryVideo.status === 200 &&
+        publicGalleryWithVideo.status === 200 &&
+        publicGalleryWithVideo
+          .json()
+          .items.map((item) => item.id)
+          .join(",") === [galleryImage.id, galleryVideo.id].join(","),
+    );
+
+    const publicGalleryVideoFile = await send(galleryVideoPublicUrl, {
+      headers: { Range: "bytes=4-11" },
+    });
+    check(
+      "video público de galería responde Range 206",
+      publicGalleryVideoFile.status === 206 &&
+        publicGalleryVideoFile.headers.get("content-type")?.startsWith("video/mp4") &&
+        publicGalleryVideoFile.headers.get("content-range") ===
+          `bytes 4-11/${media.mp4.length}` &&
+        publicGalleryVideoFile.headers.get("content-length") === "8" &&
+        publicGalleryVideoFile.buffer.equals(media.mp4.subarray(4, 12)),
+    );
+
+    const suffixVideoRange = await send(galleryVideoPublicUrl, {
+      headers: { Range: "bytes=-4" },
+    });
+    check(
+      "rango sufijo de video de galería responde 206",
+      suffixVideoRange.status === 206 &&
+        suffixVideoRange.headers.get("content-range") ===
+          `bytes ${media.mp4.length - 4}-${media.mp4.length - 1}/${media.mp4.length}` &&
+        suffixVideoRange.buffer.equals(media.mp4.subarray(media.mp4.length - 4)),
+    );
+
+    const invalidVideoRange = await send(galleryVideoPublicUrl, {
+      headers: { Range: "bytes=10-5" },
+    });
+    check(
+      "rango invertido de video de galería responde 416",
+      invalidVideoRange.status === 416 &&
+        invalidVideoRange.headers.get("content-range") ===
+          `bytes */${media.mp4.length}`,
+    );
+
+    const uploadGalleryDraft = await mediaUpload(
+      `/api/admin/gallery/items?title=${encodeURIComponent("Borrador WebM")}`,
+      media.webm,
+      "video/webm",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const galleryDraft = uploadGalleryDraft.json();
+    check(
+      "sube video WebM a galería como borrador",
+      uploadGalleryDraft.status === 201 &&
+        galleryDraft.media_type === "video" &&
+        galleryDraft.status === "draft" &&
+        galleryDraft.position === 3,
+    );
+
+    const publicGalleryWithDraftItem = await send("/api/gallery");
+    const draftGalleryPublicUrl = `${baseUrl}/api/gallery/media/${encodeURIComponent(
+      galleryDraft.id,
+    )}`;
+    const draftGalleryPublicFile = await send(draftGalleryPublicUrl);
+    const draftGalleryPreview = await send(galleryDraft.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "elemento borrador queda fuera del sitio pero visible en admin",
+      publicGalleryWithDraftItem.json().items.length === 2 &&
+        !publicGalleryWithDraftItem
+          .json()
+          .items.some((item) => item.id === galleryDraft.id) &&
+        draftGalleryPublicFile.status === 404 &&
+        draftGalleryPreview.status === 200 &&
+        draftGalleryPreview.buffer.equals(media.webm),
+    );
+
+    const duplicateGalleryOrder = await adminJson(
+      "/api/admin/gallery/items/order",
+      "PUT",
+      { itemIds: [galleryImage.id, galleryImage.id, galleryVideo.id] },
+      { cookie, csrf },
+    );
+    check(
+      "reorder de galería rechaza ids duplicados",
+      duplicateGalleryOrder.status === 400,
+    );
+
+    const missingGalleryOrder = await adminJson(
+      "/api/admin/gallery/items/order",
+      "PUT",
+      { itemIds: [galleryImage.id, galleryVideo.id] },
+      { cookie, csrf },
+    );
+    check(
+      "reorder de galería rechaza ids faltantes",
+      missingGalleryOrder.status === 409,
+    );
+
+    const unknownGalleryOrder = await adminJson(
+      "/api/admin/gallery/items/order",
+      "PUT",
+      {
+        itemIds: [galleryImage.id, galleryVideo.id, "gallery-no-existe"],
+      },
+      { cookie, csrf },
+    );
+    check(
+      "reorder de galería rechaza ids desconocidos",
+      unknownGalleryOrder.status === 409,
+    );
+
+    const reorderedGallery = await adminJson(
+      "/api/admin/gallery/items/order",
+      "PUT",
+      {
+        itemIds: [galleryVideo.id, galleryDraft.id, galleryImage.id],
+      },
+      { cookie, csrf },
+    );
+    const publicReorderedGallery = await send("/api/gallery");
+    check(
+      "reorder de galería actualiza posiciones y orden público",
+      reorderedGallery.status === 200 &&
+        reorderedGallery
+          .json()
+          .items.map((item) => item.id)
+          .join(",") ===
+          [galleryVideo.id, galleryDraft.id, galleryImage.id].join(",") &&
+        reorderedGallery
+          .json()
+          .items.every((item, index) => item.position === index + 1) &&
+        publicReorderedGallery
+          .json()
+          .items.map((item) => item.id)
+          .join(",") === [galleryVideo.id, galleryImage.id].join(","),
+    );
+
+    const unpublishGalleryVideo = await adminJson(
+      `/api/admin/gallery/items/${galleryVideo.id}`,
+      "PATCH",
+      { status: "draft" },
+      { cookie, csrf },
+    );
+    const publicGalleryAfterUnpublish = await send("/api/gallery");
+    const publicVideoAfterUnpublish = await send(galleryVideoPublicUrl);
+    const adminVideoAfterUnpublish = await send(galleryVideo.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "despublicar elemento lo quita del sitio sin borrar su archivo",
+      unpublishGalleryVideo.status === 200 &&
+        unpublishGalleryVideo.json().status === "draft" &&
+        !publicGalleryAfterUnpublish
+          .json()
+          .items.some((item) => item.id === galleryVideo.id) &&
+        publicVideoAfterUnpublish.status === 404 &&
+        adminVideoAfterUnpublish.status === 200,
+    );
+
+    const deleteGalleryDraft = await adminJson(
+      `/api/admin/gallery/items/${galleryDraft.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    const deletedDraftPreview = await send(galleryDraft.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    const deleteMissingGalleryItem = await adminJson(
+      `/api/admin/gallery/items/${galleryDraft.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "elimina elemento de galería y su preview devuelve 404",
+      deleteGalleryDraft.status === 204 &&
+        deletedDraftPreview.status === 404 &&
+        deleteMissingGalleryItem.status === 404,
+    );
+
+    const cleanupGalleryKey = await adminJson(
+      "/api/admin/media/cleanup",
+      "POST",
+      { keys: ["gallery/images/clave-inexistente.png"] },
+      { cookie, csrf },
+    );
+    check(
+      "cleanup acepta claves del prefijo gallery/",
+      cleanupGalleryKey.status === 200 &&
+        cleanupGalleryKey
+          .json()
+          .deleted.includes("gallery/images/clave-inexistente.png"),
+    );
+
+    const deleteGalleryImage = await adminJson(
+      `/api/admin/gallery/items/${galleryImage.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    const deletedGalleryImagePublic = await send(galleryImagePublicUrl);
+    check(
+      "elimina imagen publicada de galería y deja de servirse",
+      deleteGalleryImage.status === 204 &&
+        deletedGalleryImagePublic.status === 404,
+    );
+
+    const deleteGalleryVideo = await adminJson(
+      `/api/admin/gallery/items/${galleryVideo.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    const adminGalleryFinal = await adminJson(
+      "/api/admin/gallery",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    const publicGalleryFinal = await send("/api/gallery");
+    check(
+      "galería queda vacía tras eliminar sus elementos",
+      deleteGalleryVideo.status === 204 &&
+        publicGalleryFinal.status === 200 &&
+        publicGalleryFinal.json().items.length === 0 &&
+        adminGalleryFinal.status === 200 &&
+        adminGalleryFinal.json().items.length === 0,
+    );
+
+    const adminWorksAfterGallery = await adminJson(
+      "/api/admin/works",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    const publicWorksAfterGallery = await send("/api/works");
+    check(
+      "galería no interfiere con trabajos ni otras secciones",
+      adminWorksAfterGallery.status === 200 &&
+        Array.isArray(adminWorksAfterGallery.json()) &&
+        !adminWorksAfterGallery
+          .json()
+          .some((item) => String(item.id).startsWith("gallery-")) &&
+        publicWorksAfterGallery.status === 200 &&
+        Array.isArray(publicWorksAfterGallery.json()) &&
+        publicWorksAfterGallery.json().length === 0,
+    );
+
     console.log("\n== Rate limit de login ==");
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       const failed = await send("/api/admin/login", {

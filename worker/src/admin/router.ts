@@ -2,6 +2,15 @@ import { isAllowedOrigin, withCors } from "../cors";
 import type { Env } from "../env";
 import { handleAuthConfig, handleLogin, handleLogout, handleSession, requireAdminSession } from "./auth";
 import {
+  handleDeleteGalleryItem,
+  handleGetAdminGallery,
+  handleGetAdminGalleryItemMedia,
+  handleReorderGalleryItems,
+  handleUpdateGalleryItem,
+  handleUpdateGallerySettings,
+  handleUploadGalleryItem,
+} from "./gallery";
+import {
   handleGetHome,
   handleGetHomeSection,
   handleUpdateHomeSection,
@@ -115,6 +124,67 @@ async function dispatch(
 
     if (method === "PUT") {
       return handleUpdateHomeSection(request, env, section);
+    }
+
+    throw new HttpError(405, "Método no permitido");
+  }
+
+  if (path === `${ADMIN_PREFIX}/gallery`) {
+    if (method !== "GET") {
+      throw new HttpError(405, "Método no permitido");
+    }
+    return handleGetAdminGallery(env, origin);
+  }
+
+  if (path === `${ADMIN_PREFIX}/gallery/settings`) {
+    if (method !== "PUT") {
+      throw new HttpError(405, "Método no permitido");
+    }
+    return handleUpdateGallerySettings(request, env);
+  }
+
+  if (path === `${ADMIN_PREFIX}/gallery/items`) {
+    if (method !== "POST") {
+      throw new HttpError(405, "Método no permitido");
+    }
+    return handleUploadGalleryItem(request, env, origin, url);
+  }
+
+  if (path === `${ADMIN_PREFIX}/gallery/items/order`) {
+    if (method !== "PUT") {
+      throw new HttpError(405, "Método no permitido");
+    }
+    return handleReorderGalleryItems(request, env, origin);
+  }
+
+  const galleryItemMediaMatch = path.match(
+    /^\/api\/admin\/gallery\/items\/([^/]+)\/media$/,
+  );
+
+  if (galleryItemMediaMatch) {
+    if (method !== "GET") {
+      throw new HttpError(405, "Método no permitido");
+    }
+    return handleGetAdminGalleryItemMedia(
+      request,
+      env,
+      decodeSegment(galleryItemMediaMatch[1]),
+    );
+  }
+
+  const galleryItemMatch = path.match(
+    /^\/api\/admin\/gallery\/items\/([^/]+)$/,
+  );
+
+  if (galleryItemMatch) {
+    const itemId = decodeSegment(galleryItemMatch[1]);
+
+    if (method === "PATCH") {
+      return handleUpdateGalleryItem(request, env, origin, itemId);
+    }
+
+    if (method === "DELETE") {
+      return handleDeleteGalleryItem(env, itemId);
     }
 
     throw new HttpError(405, "Método no permitido");

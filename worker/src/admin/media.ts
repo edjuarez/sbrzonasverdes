@@ -114,7 +114,7 @@ export interface UploadedObject {
 export async function uploadMediaObject(
   request: Request,
   env: Env,
-  keyPrefix: string,
+  keyPrefix: string | ((kind: "image" | "video") => string),
   allowVideo: boolean,
 ): Promise<UploadedObject> {
   const contentType = (request.headers.get("Content-Type") ?? "")
@@ -165,7 +165,9 @@ export async function uploadMediaObject(
     throw new HttpError(415, "El contenido del archivo no coincide con su formato");
   }
 
-  const key = `${keyPrefix}/${crypto.randomUUID()}.${info.extension}`;
+  const resolvedPrefix =
+    typeof keyPrefix === "function" ? keyPrefix(info.kind) : keyPrefix;
+  const key = `${resolvedPrefix}/${crypto.randomUUID()}.${info.extension}`;
   let object: R2Object;
 
   try {
@@ -229,7 +231,7 @@ export async function handleCleanupMedia(request: Request, env: Env) {
   const body = asRecord(await readJsonBody(request, 32_000));
   const keys = arrayValue(body.keys, "Las claves", 50).map((key, index) =>
     mediaKey(key, `La clave ${index + 1}`, {
-      prefixes: ["home/", "works/"],
+      prefixes: ["home/", "works/", "gallery/"],
     }) as string,
   );
   const deleted = await deleteUnreferencedKeys(env, keys);

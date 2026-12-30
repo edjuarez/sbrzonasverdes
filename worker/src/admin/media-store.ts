@@ -2,7 +2,11 @@ import type { Env } from "../env";
 
 function collectKeys(value: unknown, keys: Set<string>) {
   if (typeof value === "string") {
-    if (value.startsWith("home/") || value.startsWith("works/")) {
+    if (
+      value.startsWith("home/") ||
+      value.startsWith("works/") ||
+      value.startsWith("gallery/")
+    ) {
       keys.add(value);
     }
     return;
@@ -23,9 +27,10 @@ function collectKeys(value: unknown, keys: Set<string>) {
 }
 
 export async function collectReferencedKeys(env: Env) {
-  const [homeRows, workRows] = await Promise.all([
+  const [homeRows, workRows, galleryRows] = await Promise.all([
     env.DB.prepare("SELECT content FROM home_content").all<{ content: string }>(),
     env.DB.prepare("SELECT object_key FROM work_media").all<{ object_key: string }>(),
+    env.DB.prepare("SELECT object_key FROM gallery_items").all<{ object_key: string }>(),
   ]);
 
   const keys = new Set<string>();
@@ -39,6 +44,12 @@ export async function collectReferencedKeys(env: Env) {
   }
 
   for (const row of workRows.results) {
+    if (row.object_key) {
+      keys.add(row.object_key);
+    }
+  }
+
+  for (const row of galleryRows.results) {
     if (row.object_key) {
       keys.add(row.object_key);
     }

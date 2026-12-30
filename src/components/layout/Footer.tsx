@@ -90,7 +90,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/galeria/imagenes"
+                  to="/galeria?tipo=imagenes"
                   className="transition-colors hover:text-white"
                 >
                   Imágenes
@@ -98,7 +98,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/galeria/videos"
+                  to="/galeria?tipo=videos"
                   className="transition-colors hover:text-white"
                 >
                   Videos

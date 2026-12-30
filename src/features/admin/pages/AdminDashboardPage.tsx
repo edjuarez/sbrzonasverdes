@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   FiArrowRight,
   FiBriefcase,
+  FiCamera,
   FiFolder,
   FiImage,
   FiInfo,
@@ -40,6 +41,12 @@ const sectionCards = [
     title: "Trabajos",
     description: "Creá, publicá y administrá trabajos con imágenes y videos.",
     icon: FiFolder,
+  },
+  {
+    to: "/admin/gallery",
+    title: "Galería",
+    description: "Imágenes y videos de la galería pública, con orden y publicación.",
+    icon: FiCamera,
   },
   {
     to: "/admin/benefits",

@@ -67,6 +67,22 @@ export interface AdminWork {
   media: AdminWorkMedia[];
 }
 
+export interface AdminGalleryItem {
+  id: string;
+  title: string;
+  description: string | null;
+  media_type: "image" | "video";
+  status: AdminWorkStatus;
+  position: number;
+  url: string;
+}
+
+export interface AdminGalleryContent {
+  title: string;
+  description: string;
+  items: AdminGalleryItem[];
+}
+
 export interface AdminSettings {
   name: string;
   phone: string;

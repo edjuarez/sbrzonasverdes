@@ -12,6 +12,7 @@ export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 
 export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
+export const VIDEO_ACCEPT = VIDEO_TYPES.join(",");
 export const MEDIA_ACCEPT = [...IMAGE_TYPES, ...VIDEO_TYPES].join(",");
 
 export function validateImageFile(file: File) {

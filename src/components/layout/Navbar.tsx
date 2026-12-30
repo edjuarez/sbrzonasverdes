@@ -21,6 +21,7 @@ export default function Navbar() {
     { label: "Nosotros", href: "/nosotros" },
     { label: "Servicios", href: "/servicios" },
     { label: "Trabajos", href: "/trabajos" },
+    { label: "Galería", href: "/galeria" },
     { label: "Contacto", href: "/contacto" },
   ];
 

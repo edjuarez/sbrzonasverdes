@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   FiBriefcase,
+  FiCamera,
   FiExternalLink,
   FiFolder,
   FiGrid,
@@ -24,6 +25,7 @@ const navItems = [
   { to: "/admin/about", label: "Nosotros", icon: FiInfo },
   { to: "/admin/services", label: "Servicios", icon: FiBriefcase },
   { to: "/admin/projects", label: "Trabajos", icon: FiFolder },
+  { to: "/admin/gallery", label: "Galería", icon: FiCamera },
   { to: "/admin/benefits", label: "Beneficios", icon: FiStar },
   { to: "/admin/contact", label: "Contacto", icon: FiMail },
   { to: "/admin/footer", label: "Footer", icon: FiLink },

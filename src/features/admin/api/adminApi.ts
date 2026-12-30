@@ -1,5 +1,7 @@
 import type {
   AdminAuthConfig,
+  AdminGalleryContent,
+  AdminGalleryItem,
   AdminHomeContent,
   AdminSessionResponse,
   AdminSettings,
@@ -336,6 +338,62 @@ export function deleteAdminWorkMedia(workId: string, mediaId: string) {
     `/api/admin/works/${encodeURIComponent(workId)}/media/${encodeURIComponent(mediaId)}`,
     { method: "DELETE" },
   );
+}
+
+export function getAdminGallery() {
+  return request<AdminGalleryContent>("/api/admin/gallery");
+}
+
+export function updateAdminGallerySettings(input: {
+  title: string;
+  description: string;
+}) {
+  return request<{ title: string; description: string }>(
+    "/api/admin/gallery/settings",
+    {
+      method: "PUT",
+      body: input,
+    },
+  );
+}
+
+export function uploadAdminGalleryItem(file: File, title: string) {
+  const query = new URLSearchParams({ title }).toString();
+  return request<AdminGalleryItem>(`/api/admin/gallery/items?${query}`, {
+    method: "POST",
+    body: file,
+  });
+}
+
+export function updateAdminGalleryItem(
+  itemId: string,
+  patch: {
+    title?: string;
+    description?: string;
+    status?: AdminWorkStatus;
+  },
+) {
+  return request<AdminGalleryItem>(
+    `/api/admin/gallery/items/${encodeURIComponent(itemId)}`,
+    {
+      method: "PATCH",
+      body: patch,
+    },
+  );
+}
+
+export function deleteAdminGalleryItem(itemId: string) {
+  return request<void>(
+    `/api/admin/gallery/items/${encodeURIComponent(itemId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function reorderAdminGalleryItems(itemIds: string[]) {
+  return request<AdminGalleryContent>("/api/admin/gallery/items/order", {
+    method: "PUT",
+    body: { itemIds },
+  });
 }
 
 export function reorderAdminWorkMedia(workId: string, mediaIds: string[]) {
