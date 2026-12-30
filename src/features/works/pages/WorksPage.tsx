@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 /* import Navbar from "../../../components/layout/Navbar";
 import Footer from "../../home/sections/Footer"; */
 import { getWorks, type Work } from "../services/worksService";
@@ -13,7 +13,6 @@ export default function WorksPage() {
   const [works, setWorks] = useState<Work[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [galleryImages, setGalleryImages] = useState<GalleryImage[]>([]);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -22,6 +21,19 @@ export default function WorksPage() {
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const galleryImages = useMemo<GalleryImage[]>(
+    () =>
+      works.flatMap((work) =>
+        work.media
+          .filter((item) => item.media_type === "image")
+          .map((item) => ({
+            url: item.url,
+            alt: item.alt_text || work.title,
+          })),
+      ),
+    [works],
+  );
 
   const openGallery = (index: number) => {
     setActiveIndex(index);
@@ -46,10 +58,21 @@ export default function WorksPage() {
   useEffect(() => {
     if (activeIndex === null) return;
 
+    const total = galleryImages.length;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeGallery();
-      if (event.key === "ArrowRight") showNext();
-      if (event.key === "ArrowLeft") showPrevious();
+      if (event.key === "Escape") {
+        setActiveIndex(null);
+      }
+      if (event.key === "ArrowRight") {
+        setActiveIndex((prev) =>
+          prev === null || total === 0 ? null : (prev + 1) % total,
+        );
+      }
+      if (event.key === "ArrowLeft") {
+        setActiveIndex((prev) =>
+          prev === null || total === 0 ? null : (prev - 1 + total) % total,
+        );
+      }
     };
 
     document.body.style.overflow = "hidden";
@@ -61,22 +84,9 @@ export default function WorksPage() {
     };
   }, [activeIndex, galleryImages.length]);
 
-  useEffect(() => {
-    const images = works.flatMap((work) =>
-      work.media
-        .filter((item) => item.media_type === "image")
-        .map((item) => ({
-          url: item.url,
-          alt: item.alt_text || work.title,
-        }))
-    );
-
-    setGalleryImages(images);
-  }, [works]);
-
   return (
     <>
-      <main className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background">
         <section className="mx-auto max-w-[1200px] px-page py-20 md:py-28">
           <div className="mb-16 max-w-2xl">
             <p className="mb-4 text-sm font-medium uppercase tracking-widest text-secondary">
@@ -167,7 +177,7 @@ export default function WorksPage() {
             </div>
           )}
         </section>
-      </main>
+      </div>
 
       {activeIndex !== null && (
         <div

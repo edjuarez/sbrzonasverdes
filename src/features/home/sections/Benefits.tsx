@@ -1,39 +1,18 @@
-
 import {
   FiUserCheck,
   FiShield,
   FiLayers,
   FiMapPin,
 } from 'react-icons/fi';
+import { useHomeContent } from '../../../contexts/homeContent';
+import { getBenefitsContent } from '../defaultContent';
 
-const benefits = [
-  {
-    icon: FiUserCheck,
-    title: 'Atención personalizada',
-    description:
-      'Nos adaptamos a las necesidades de cada cliente y de cada espacio.',
-  },
-  {
-    icon: FiShield,
-    title: 'Profesionalidad',
-    description:
-      'Trabajamos con responsabilidad, compromiso y atención al detalle.',
-  },
-  {
-    icon: FiLayers,
-    title: 'Servicios integrales',
-    description:
-      'Piscinas y jardinería en un mismo lugar, para facilitarte las cosas.',
-  },
-  {
-    icon: FiMapPin,
-    title: 'Cercanía',
-    description:
-      'Ofrecemos nuestros servicios en Elche y localidades cercanas.',
-  },
-];
+const benefitIcons = [FiUserCheck, FiShield, FiLayers, FiMapPin];
 
 export default function Benefits() {
+  const { content } = useHomeContent();
+  const benefits = getBenefitsContent(content?.benefits);
+
   return (
     <section className="bg-primary px-6 py-20 text-surface lg:px-10 lg:py-28">
       <div className="mx-auto max-w-[1200px] px-page">
@@ -45,12 +24,11 @@ export default function Benefits() {
             </span>
 
             <h2 className="text-3xl font-medium leading-tight tracking-tight md:text-4xl lg:text-5xl">
-              Nos ocupamos de tus espacios para que vos los disfrutes.
+              {benefits.title}
             </h2>
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-surface/75">
-              Cuidamos cada detalle de tu jardín y piscina con
-              dedicación, experiencia y un trato cercano.
+              {benefits.description}
             </p>
           </div>
 
@@ -66,12 +44,12 @@ export default function Benefits() {
 
         {/* Benefits */}
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {benefits.map((benefit, index) => {
-            const Icon = benefit.icon;
+          {benefits.items.map((benefit, index) => {
+            const Icon = benefitIcons[index % benefitIcons.length];
 
             return (
               <article
-                key={benefit.title}
+                key={`${benefit.title}-${index}`}
                 className="border-t border-surface/20 pt-6"
               >
                 <div className="mb-7 flex items-center justify-between">
@@ -82,7 +60,7 @@ export default function Benefits() {
                   />
 
                   <span className="text-sm text-surface/45">
-                    0{index + 1}
+                    {String(index + 1).padStart(2, '0')}
                   </span>
                 </div>
 

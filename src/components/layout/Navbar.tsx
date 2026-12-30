@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   FiInstagram,
@@ -7,7 +7,7 @@ import {
   FiMenu,
   FiX,
 } from "react-icons/fi";
-import { useSiteSettings } from "../../contexts/SiteSettingsContext";
+import { useSiteSettings } from "../../contexts/siteSettings";
 
 export default function Navbar() {
   const { pathname } = useLocation();
@@ -41,10 +41,6 @@ export default function Navbar() {
       Icon: FiYoutube,
     },
   ].filter((social) => social.url);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   return (
     <header className="fixed left-0 top-0 z-50 w-full border-b border-border bg-surface transition-colors duration-300">

@@ -7,11 +7,17 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 .env.local
+.env.development
+.env.production
+.dev.vars
+.dev.vars.*
+*.dev.vars
 
 node_modules
 dist
 dist-ssr
 *.local
+worker/.wrangler/tmp/
 
 # Editor directories and files
 .vscode/*

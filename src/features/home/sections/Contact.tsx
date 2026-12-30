@@ -8,7 +8,9 @@ import {
   FiArrowUpRight,
   FiCheckCircle,
 } from 'react-icons/fi';
-import { useSiteSettings } from '../../../contexts/SiteSettingsContext';
+import { useSiteSettings } from '../../../contexts/siteSettings';
+import { useHomeContent } from '../../../contexts/homeContent';
+import { getContactContent } from '../defaultContent';
 
 interface ContactFormData {
   name: string;
@@ -22,6 +24,8 @@ interface ContactFormData {
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
   const { settings } = useSiteSettings();
+  const { content } = useHomeContent();
+  const contact = getContactContent(content?.contact);
 
   const phone = settings?.phone?.trim();
   const email = settings?.email?.trim();
@@ -58,12 +62,11 @@ export default function Contact() {
             </span>
 
             <h2 className="text-3xl font-medium leading-tight tracking-tight text-primary md:text-4xl lg:text-5xl">
-              Hablemos de tu proyecto.
+              {contact.title}
             </h2>
 
             <p className="mt-6 max-w-lg leading-relaxed text-muted">
-              ¿Necesitás ayuda con tu piscina o jardín? Contactanos y
-              contanos qué estás buscando. Estaremos encantados de ayudarte.
+              {contact.description}
             </p>
           </div>
 
@@ -299,7 +302,7 @@ export default function Contact() {
               disabled={isSubmitting}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-4 font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
             >
-              Enviar consulta
+              {contact.buttonText}
               <FiArrowUpRight size={20} />
             </button>
           </form>
