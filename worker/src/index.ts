@@ -3,6 +3,10 @@ import { handleAdminRequest } from "./admin/router";
 import { isAllowedOrigin, withCors } from "./cors";
 import type { Env } from "./env";
 import {
+  handleGetPublicContentSectionMedia,
+  handleGetPublicContentSections,
+} from "./content-sections";
+import {
   handleGetPublicGallery,
   handleGetPublicGalleryMedia,
 } from "./gallery";
@@ -191,6 +195,84 @@ export default {
         return withCors(
           Response.json(
             { error: "Could not fetch gallery media" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
+    if (url.pathname === "/api/content-sections" && request.method === "GET") {
+      try {
+        return withCors(
+          await handleGetPublicContentSections(
+            env,
+            url.origin,
+            url.searchParams.get("page") ?? "",
+            url.searchParams.get("slot") ?? "",
+          ),
+          origin,
+        );
+      } catch (error) {
+        if (error instanceof HttpError) {
+          return withCors(
+            Response.json(
+              { error: error.message },
+              { status: error.status },
+            ),
+            origin,
+          );
+        }
+
+        console.error("Error fetching content sections:", error);
+
+        return withCors(
+          Response.json(
+            { error: "Could not fetch content sections" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
+    const contentSectionMediaMatch = url.pathname.match(
+      /^\/api\/content-sections\/media\/([^/]+)$/,
+    );
+
+    if (contentSectionMediaMatch?.[1] && request.method === "GET") {
+      try {
+        const sectionId = decodeURIComponent(contentSectionMediaMatch[1]);
+        return withCors(
+          await handleGetPublicContentSectionMedia(request, env, sectionId),
+          origin,
+        );
+      } catch (error) {
+        if (error instanceof HttpError) {
+          return withCors(
+            Response.json(
+              { error: error.message },
+              { status: error.status },
+            ),
+            origin,
+          );
+        }
+
+        if (error instanceof URIError) {
+          return withCors(
+            Response.json(
+              { error: "Imagen no encontrada" },
+              { status: 404 },
+            ),
+            origin,
+          );
+        }
+
+        console.error("Error fetching content section media:", error);
+
+        return withCors(
+          Response.json(
+            { error: "Could not fetch content section media" },
             { status: 500 },
           ),
           origin,

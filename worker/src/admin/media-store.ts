@@ -27,10 +27,13 @@ function collectKeys(value: unknown, keys: Set<string>) {
 }
 
 export async function collectReferencedKeys(env: Env) {
-  const [homeRows, workRows, galleryRows] = await Promise.all([
+  const [homeRows, workRows, galleryRows, contentSectionRows] = await Promise.all([
     env.DB.prepare("SELECT content FROM home_content").all<{ content: string }>(),
     env.DB.prepare("SELECT object_key FROM work_media").all<{ object_key: string }>(),
     env.DB.prepare("SELECT object_key FROM gallery_items").all<{ object_key: string }>(),
+    env.DB.prepare(
+      "SELECT object_key FROM content_sections WHERE object_key IS NOT NULL",
+    ).all<{ object_key: string }>(),
   ]);
 
   const keys = new Set<string>();
@@ -50,6 +53,12 @@ export async function collectReferencedKeys(env: Env) {
   }
 
   for (const row of galleryRows.results) {
+    if (row.object_key) {
+      keys.add(row.object_key);
+    }
+  }
+
+  for (const row of contentSectionRows.results) {
     if (row.object_key) {
       keys.add(row.object_key);
     }

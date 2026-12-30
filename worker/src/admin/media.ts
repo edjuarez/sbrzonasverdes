@@ -1,3 +1,4 @@
+import { getContentSectionSlots } from "../content-sections-config";
 import type { Env } from "../env";
 import { HttpError, jsonResponse, readJsonBody } from "./http";
 import { deleteUnreferencedKeys } from "./media-store";
@@ -191,47 +192,105 @@ export async function uploadMediaObject(
   };
 }
 
-export async function handleHomeMediaUpload(
+export async function handleAdminMediaUpload(
   request: Request,
   env: Env,
   url: URL,
 ) {
   const scope = url.searchParams.get("scope");
 
-  if (scope !== "home") {
-    throw new HttpError(400, "Alcance de medio inválido");
+  if (scope === "home") {
+    const section = url.searchParams.get("section");
+
+    if (!section || !["hero", "about", "services"].includes(section)) {
+      throw new HttpError(400, "Sección de medio inválida");
+    }
+
+    const uploaded = await uploadMediaObject(
+      request,
+      env,
+      `home/${section}`,
+      false,
+    );
+
+    return jsonResponse(
+      {
+        key: uploaded.key,
+        url: `${url.origin}/api/media?key=${encodeURIComponent(uploaded.key)}`,
+        mediaType: uploaded.kind,
+        contentType: uploaded.contentType,
+        size: uploaded.size,
+      },
+      201,
+    );
   }
 
-  const section = url.searchParams.get("section");
+  if (scope === "sections") {
+    const pageKey = url.searchParams.get("page") ?? "";
 
-  if (!section || !["hero", "about", "services"].includes(section)) {
-    throw new HttpError(400, "Sección de medio inválida");
+    if (!getContentSectionSlots(pageKey)) {
+      throw new HttpError(400, "Página de medio inválida");
+    }
+
+    const uploaded = await uploadMediaObject(
+      request,
+      env,
+      `sections/${pageKey}`,
+      false,
+    );
+
+    return jsonResponse(
+      {
+        key: uploaded.key,
+        url: `${url.origin}/api/admin/media?key=${encodeURIComponent(
+          uploaded.key,
+        )}`,
+        mediaType: uploaded.kind,
+        contentType: uploaded.contentType,
+        size: uploaded.size,
+      },
+      201,
+    );
   }
 
-  const uploaded = await uploadMediaObject(
-    request,
-    env,
-    `home/${section}`,
-    false,
-  );
+  throw new HttpError(400, "Alcance de medio inválido");
+}
 
-  return jsonResponse(
-    {
-      key: uploaded.key,
-      url: `${url.origin}/api/media?key=${encodeURIComponent(uploaded.key)}`,
-      mediaType: uploaded.kind,
-      contentType: uploaded.contentType,
-      size: uploaded.size,
-    },
-    201,
-  );
+export async function handleAdminMediaPreviewByKey(env: Env, key: string) {
+  const normalizedKey = mediaKey(key, "La clave", {
+    prefixes: ["sections/"],
+  });
+
+  if (!normalizedKey) {
+    throw new HttpError(400, "La clave es obligatoria");
+  }
+
+  const object = await env.MEDIA.get(normalizedKey);
+
+  if (!object) {
+    throw new HttpError(404, "Archivo no encontrado");
+  }
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+
+  if (!headers.get("Content-Type")) {
+    headers.set("Content-Type", "image/jpeg");
+  }
+
+  headers.set("ETag", object.httpEtag);
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("Content-Length", String(object.size));
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(object.body, { headers });
 }
 
 export async function handleCleanupMedia(request: Request, env: Env) {
   const body = asRecord(await readJsonBody(request, 32_000));
   const keys = arrayValue(body.keys, "Las claves", 50).map((key, index) =>
     mediaKey(key, `La clave ${index + 1}`, {
-      prefixes: ["home/", "works/", "gallery/"],
+      prefixes: ["home/", "works/", "gallery/", "sections/"],
     }) as string,
   );
   const deleted = await deleteUnreferencedKeys(env, keys);

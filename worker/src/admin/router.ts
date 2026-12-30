@@ -2,6 +2,12 @@ import { isAllowedOrigin, withCors } from "../cors";
 import type { Env } from "../env";
 import { handleAuthConfig, handleLogin, handleLogout, handleSession, requireAdminSession } from "./auth";
 import {
+  handleCreateContentSection,
+  handleDeleteContentSection,
+  handleGetAdminContentSections,
+  handleUpdateContentSection,
+} from "./content-sections";
+import {
   handleDeleteGalleryItem,
   handleGetAdminGallery,
   handleGetAdminGalleryItemMedia,
@@ -22,8 +28,9 @@ import {
 } from "./http";
 import {
   handleAdminMediaPreview,
+  handleAdminMediaPreviewByKey,
+  handleAdminMediaUpload,
   handleCleanupMedia,
-  handleHomeMediaUpload,
 } from "./media";
 import { handleGetSettings, handleUpdateSettings } from "./settings";
 import {
@@ -129,6 +136,36 @@ async function dispatch(
     throw new HttpError(405, "Método no permitido");
   }
 
+  if (path === `${ADMIN_PREFIX}/content-sections`) {
+    if (method === "GET") {
+      return handleGetAdminContentSections(env, origin, url);
+    }
+
+    if (method === "POST") {
+      return handleCreateContentSection(request, env, origin);
+    }
+
+    throw new HttpError(405, "Método no permitido");
+  }
+
+  const contentSectionMatch = path.match(
+    /^\/api\/admin\/content-sections\/([^/]+)$/,
+  );
+
+  if (contentSectionMatch) {
+    const sectionId = decodeSegment(contentSectionMatch[1]);
+
+    if (method === "PATCH") {
+      return handleUpdateContentSection(request, env, origin, sectionId);
+    }
+
+    if (method === "DELETE") {
+      return handleDeleteContentSection(env, sectionId);
+    }
+
+    throw new HttpError(405, "Método no permitido");
+  }
+
   if (path === `${ADMIN_PREFIX}/gallery`) {
     if (method !== "GET") {
       throw new HttpError(405, "Método no permitido");
@@ -215,8 +252,15 @@ async function dispatch(
   }
 
   if (path === `${ADMIN_PREFIX}/media`) {
+    if (method === "GET") {
+      return handleAdminMediaPreviewByKey(
+        env,
+        url.searchParams.get("key") ?? "",
+      );
+    }
+
     if (method === "POST") {
-      return handleHomeMediaUpload(request, env, url);
+      return handleAdminMediaUpload(request, env, url);
     }
 
     throw new HttpError(405, "Método no permitido");
