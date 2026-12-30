@@ -17,8 +17,12 @@ node_modules
 dist
 dist-ssr
 *.local
-worker/.wrangler/tmp/
-
+worker/.wrangler/
+.wrangler/
+.env
+.env.*
+worker/.dev.vars
+/public/favicon_io*.zip
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
