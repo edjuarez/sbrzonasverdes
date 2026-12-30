@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 import { FiArrowUpRight } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
-import { useSiteSettings } from "../../contexts/SiteSettingsContext";
+import { useSiteSettings } from "../../contexts/siteSettings";
 
 interface CallToActionBannerProps {
   title?: string;

@@ -1,4 +1,6 @@
 
+import type { BenefitIconId } from "../benefitIcons";
+
 const API_URL = import.meta.env.VITE_API_URL;
 
 export interface MediaItem {
@@ -45,6 +47,7 @@ export interface BenefitsContent {
   items: Array<{
     title: string;
     description: string;
+    icon?: BenefitIconId;
   }>;
 }
 

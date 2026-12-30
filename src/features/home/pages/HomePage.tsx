@@ -1,27 +1,13 @@
-
-import { useEffect, useState } from 'react';
+import { useHomeContent } from '../../../contexts/homeContent';
 import About from '../sections/About';
 import Contact from '../sections/Contact';
 import Hero from '../sections/Hero';
 import Projects from '../sections/Projects';
 import Services from '../sections/Services';
 import Benefits from '../sections/Benefits';
-import {
-  getHomeContent,
-  type HomeContent,
-} from '../services/homeService';
 
 export default function HomePage() {
-  const [content, setContent] = useState<HomeContent | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    getHomeContent()
-      .then(setContent)
-      .catch(() => setError(true))
-      .finally(() => setLoading(false));
-  }, []);
+  const { content, loading, error } = useHomeContent();
 
   if (loading) return null;
 
@@ -30,13 +16,13 @@ export default function HomePage() {
   }
 
   return (
-    <main>
+    <>
       <Hero content={content.hero} />
       <About content={content.about} />
       <Services content={content.services} />
       <Projects content={content.projects} />
       <Benefits />
       <Contact />
-    </main>
+    </>
   );
 }

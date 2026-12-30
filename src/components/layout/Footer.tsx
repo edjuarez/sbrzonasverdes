@@ -7,17 +7,30 @@ import {
   FiPhone,
   FiMail,
 } from 'react-icons/fi';
-import { useSiteSettings } from '../../contexts/SiteSettingsContext';
+import { useSiteSettings } from '../../contexts/siteSettings';
+import { useHomeContent } from '../../contexts/homeContent';
+import {
+  defaultFooterLinks,
+  getFooterDescription,
+} from '../../features/home/defaultContent';
 
 const currentYear = new Date().getFullYear();
 
 export default function Footer() {
   const { settings } = useSiteSettings();
+  const { content } = useHomeContent();
   const facebook = settings?.social?.facebook?.trim();
   const phone = settings?.phone?.trim();
   const email = settings?.email?.trim();
   const serviceArea = settings?.serviceArea?.trim();
   const instagram = settings?.social?.instagram?.trim();
+  const footerDescription = getFooterDescription(
+    content?.footer?.description,
+    serviceArea,
+  );
+  const footerLinks = content?.footer?.links?.length
+    ? content.footer.links
+    : defaultFooterLinks;
 
   const phoneLink = phone?.replace(/[^\d+]/g, '');
 
@@ -36,8 +49,7 @@ export default function Footer() {
             </Link>
 
             <p className="max-w-xs text-sm leading-relaxed text-white/70">
-              Servicios de mantenimiento de piscinas, jardinería y zonas
-              verdes en {serviceArea || 'Elche y alrededores'}.
+              {footerDescription}
             </p>
           </div>
 
@@ -46,31 +58,23 @@ export default function Footer() {
             <h3 className="mb-5 text-lg font-semibold">Navegación</h3>
 
             <ul className="space-y-3 text-sm text-white/70">
-              <li>
-                <a href="/#inicio" className="transition-colors hover:text-white">
-                  Inicio
-                </a>
-              </li>
-              <li>
-                <a href="/#nosotros" className="transition-colors hover:text-white">
-                  Nosotros
-                </a>
-              </li>
-              <li>
-                <a href="/#servicios" className="transition-colors hover:text-white">
-                  Servicios
-                </a>
-              </li>
-              <li>
-                <a href="/#trabajos" className="transition-colors hover:text-white">
-                  Trabajos realizados
-                </a>
-              </li>
-              <li>
-                <a href="/#contacto" className="transition-colors hover:text-white">
-                  Contacto
-                </a>
-              </li>
+              {footerLinks.map((link, index) => {
+                const external = /^https?:\/\//i.test(link.url);
+
+                return (
+                  <li key={`${link.label}-${index}`}>
+                    <a
+                      href={link.url}
+                      {...(external
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
+                      className="transition-colors hover:text-white"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -86,7 +90,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/galeria/imagenes"
+                  to="/galeria?tipo=imagenes"
                   className="transition-colors hover:text-white"
                 >
                   Imágenes
@@ -94,7 +98,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/galeria/videos"
+                  to="/galeria?tipo=videos"
                   className="transition-colors hover:text-white"
                 >
                   Videos
@@ -198,6 +202,18 @@ export default function Footer() {
               Política de cookies
             </Link>
           </div>
+
+          <p>
+            Hecho por{' '}
+            <a
+              href="https://tuchidigital.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white/80 transition-colors hover:text-secondary-light"
+            >
+              Tuchi Digital
+            </a>
+          </p>
         </div>
       </div>
     </footer>

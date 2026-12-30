@@ -1,25 +1,9 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-
+import { useEffect, useState, type ReactNode } from "react";
 import {
   getSiteSettings,
   type SiteSettings,
 } from "../services/siteSettingsService";
-
-interface SiteSettingsContextType {
-  settings: SiteSettings | null;
-  loading: boolean;
-  error: string | null;
-}
-
-const SiteSettingsContext = createContext<SiteSettingsContextType | null>(
-  null,
-);
+import { SiteSettingsContext } from "./siteSettings";
 
 interface SiteSettingsProviderProps {
   children: ReactNode;
@@ -33,10 +17,28 @@ export function SiteSettingsProvider({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     getSiteSettings()
-      .then(setSettings)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
+      .then((data) => {
+        if (active) {
+          setSettings(data);
+        }
+      })
+      .catch((err: Error) => {
+        if (active) {
+          setError(err.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -44,16 +46,4 @@ export function SiteSettingsProvider({
       {children}
     </SiteSettingsContext.Provider>
   );
-}
-
-export function useSiteSettings() {
-  const context = useContext(SiteSettingsContext);
-
-  if (!context) {
-    throw new Error(
-      "useSiteSettings debe utilizarse dentro de SiteSettingsProvider",
-    );
-  }
-
-  return context;
 }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   FiInstagram,
   FiFacebook,
@@ -7,20 +7,19 @@ import {
   FiMenu,
   FiX,
 } from "react-icons/fi";
-import { useSiteSettings } from "../../contexts/SiteSettingsContext";
+import { useSiteSettings } from "../../contexts/siteSettings";
 
 export default function Navbar() {
   const { pathname } = useLocation();
   const { settings } = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const isHome = pathname === "/";
-
   const navLinks = [
     { label: "Inicio", href: "/" },
     { label: "Nosotros", href: "/nosotros" },
     { label: "Servicios", href: "/servicios" },
     { label: "Trabajos", href: "/trabajos" },
+    { label: "Galería", href: "/galeria" },
     { label: "Contacto", href: "/contacto" },
   ];
 
@@ -42,16 +41,12 @@ export default function Navbar() {
     },
   ].filter((social) => social.url);
 
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
-
   return (
     <header className="fixed left-0 top-0 z-50 w-full border-b border-border bg-surface transition-colors duration-300">
       <nav className="mx-auto flex max-w-[1200px] items-center justify-between px-page py-3">
         {/* Logo */}
-        <a
-          href={isHome ? "#inicio" : "/#inicio"}
+        <Link
+          to="/#inicio"
           className="shrink-0"
           onClick={() => setMenuOpen(false)}
         >
@@ -60,20 +55,31 @@ export default function Navbar() {
             alt="SBR Zonas Verdes"
             className="h-10 w-30 object-contain"
           />
-        </a>
+        </Link>
 
         {/* Desktop navigation */}
         <div className="hidden items-center gap-10 md:flex">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="group relative py-1 text-lg font-semibold text-text transition-colors duration-200 hover:text-[#1E5D32]"
-            >
-              {link.label}
-              <span className="absolute bottom-0 left-0 h-[2.5px] w-0 bg-[#1E5D32] transition-all duration-300 group-hover:w-full" />
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href;
+
+            return (
+              <Link
+                key={link.label}
+                to={link.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`group relative py-1 text-lg font-semibold transition-colors duration-200 hover:text-[#1E5D32] ${
+                  isActive ? "text-[#1E5D32]" : "text-text"
+                }`}
+              >
+                {link.label}
+                <span
+                  className={`absolute bottom-0 left-0 h-[2.5px] bg-[#1E5D32] transition-all duration-300 group-hover:w-full ${
+                    isActive ? "w-full" : "w-0"
+                  }`}
+                />
+              </Link>
+            );
+          })}
         </div>
 
         {/* Desktop social links */}
@@ -114,16 +120,25 @@ export default function Navbar() {
       >
         <div className="overflow-hidden">
           <div className="flex flex-col px-page py-5">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="border-b border-border py-4 text-base font-semibold text-text transition-colors hover:text-[#1E5D32]"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+
+              return (
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`border-b py-4 text-base font-semibold transition-colors hover:text-[#1E5D32] ${
+                    isActive
+                      ? "border-[#1E5D32] text-[#1E5D32]"
+                      : "border-border text-text"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
 
             {/* Mobile social links */}
             {socialLinks.length > 0 && (

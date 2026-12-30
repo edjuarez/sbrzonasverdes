@@ -1,8 +1,10 @@
-
-interface Env {
-  DB: D1Database;
-  MEDIA: R2Bucket;
-}
+import { HttpError } from "./admin/http";
+import { handleAdminRequest } from "./admin/router";
+import type { Env } from "./env";
+import {
+  handleGetPublicGallery,
+  handleGetPublicGalleryMedia,
+} from "./gallery";
 
 interface WorkRow {
   id: string;
@@ -25,6 +27,9 @@ const allowedOrigins = [
   "http://127.0.0.1:5173",
   "https://914173b7.sbr-zonas-verdes.pages.dev",
   "https://sbr-zonas-verdes.pages.dev",
+  "https://408e927d.sbr-zonas-verdes.pages.dev",
+  "https://84bc5ee1.sbr-zonas-verdes.pages.dev",
+  "https://154a0e79.sbr-zonas-verdes.pages.dev"
 ];
 
 function addCorsHeaders(response: Response, origin: string | null) {
@@ -49,6 +54,11 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
+    const adminResponse = await handleAdminRequest(request, env, url);
+
+    if (adminResponse) {
+      return adminResponse;
+    }
 
     if (request.method === "OPTIONS") {
       return addCorsHeaders(
@@ -145,6 +155,69 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/gallery" && request.method === "GET") {
+      try {
+        return addCorsHeaders(
+          await handleGetPublicGallery(env, url.origin),
+          origin,
+        );
+      } catch (error) {
+        console.error("Error fetching public gallery:", error);
+
+        return addCorsHeaders(
+          Response.json(
+            { error: "Could not fetch gallery" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
+    const galleryMediaMatch = url.pathname.match(
+      /^\/api\/gallery\/media\/([^/]+)$/,
+    );
+
+    if (galleryMediaMatch?.[1] && request.method === "GET") {
+      try {
+        const itemId = decodeURIComponent(galleryMediaMatch[1]);
+        return addCorsHeaders(
+          await handleGetPublicGalleryMedia(request, env, itemId),
+          origin,
+        );
+      } catch (error) {
+        if (error instanceof HttpError) {
+          return addCorsHeaders(
+            Response.json(
+              { error: error.message },
+              { status: error.status },
+            ),
+            origin,
+          );
+        }
+
+        if (error instanceof URIError) {
+          return addCorsHeaders(
+            Response.json(
+              { error: "Elemento no encontrado" },
+              { status: 404 },
+            ),
+            origin,
+          );
+        }
+
+        console.error("Error fetching gallery media:", error);
+
+        return addCorsHeaders(
+          Response.json(
+            { error: "Could not fetch gallery media" },
+            { status: 500 },
+          ),
+          origin,
+        );
+      }
+    }
+
     // GET GENERAL BUSINESS SETTINGS
     if (url.pathname === "/api/settings" && request.method === "GET") {
       try {
@@ -214,8 +287,11 @@ export default {
           ...work,
           media: media
             .filter((item) => item.work_id === work.id)
-            .map(({ work_id, ...item }) => ({
-              ...item,
+            .map((item) => ({
+              id: item.id,
+              media_type: item.media_type,
+              alt_text: item.alt_text,
+              position: item.position,
               url: `${url.origin}/api/media/${item.id}`,
             })),
         }));
