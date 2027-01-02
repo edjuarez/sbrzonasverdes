@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { FiSave } from "react-icons/fi";
 import { HomeImageField } from "../components/HomeImageField";
+import { PageContentSectionsManager } from "../components/PageContentSectionsManager";
 import {
   Alert,
   Button,
@@ -147,6 +148,8 @@ export default function AboutAdminPage() {
           </Button>
         </div>
       </form>
+
+      <PageContentSectionsManager pageKey="about" />
     </div>
   );
 }

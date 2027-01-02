@@ -1,6 +1,7 @@
 import { useHomeContent } from '../../../contexts/homeContent';
 import About from '../../home/sections/About';
 import CallToActionBanner from '../../../components/ui/CallToActionBanner';
+import PageContentSections from '../../content-sections/components/PageContentSections';
 
 export default function AboutPage() {
   const { content, loading, error } = useHomeContent();
@@ -18,6 +19,7 @@ export default function AboutPage() {
   return (
     <>
       <About content={content.about} />
+      <PageContentSections pageKey="about" slotKey="after-intro" />
       <CallToActionBanner />
     </>
   );

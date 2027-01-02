@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS home_content (
 INSERT OR IGNORE INTO home_content (section, content)
 VALUES (
   'hero',
-  '{"title":"","description":"","buttonText":"Contactanos","slides":[]}'
+  '{"title":"s","description":"","buttonText":"Contactanos","slides":[]}'
 );
 
 -- ABOUT

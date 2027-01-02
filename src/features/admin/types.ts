@@ -1,4 +1,10 @@
 import type {
+  ContentSectionMediaPosition,
+  ContentSectionPresentation,
+  ContentSectionStatus,
+  ContentSectionTextAlignment,
+} from "../content-sections/types";
+import type {
   AboutContent,
   BenefitsContent,
   ContactContent,
@@ -82,6 +88,53 @@ export interface AdminGalleryContent {
   description: string;
   items: AdminGalleryItem[];
 }
+
+export interface AdminContentSection {
+  id: string;
+  page_key: string;
+  slot_key: string;
+  title: string;
+  description: string;
+  image_key: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  media_position: ContentSectionMediaPosition;
+  text_alignment: ContentSectionTextAlignment;
+  presentation: ContentSectionPresentation;
+  status: ContentSectionStatus;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminContentSectionSlot {
+  key: string;
+  label: string;
+}
+
+export interface AdminContentSectionsPage {
+  page_key: string;
+  slots: AdminContentSectionSlot[];
+  sections: AdminContentSection[];
+}
+
+export interface AdminContentSectionInput {
+  page_key: string;
+  slot_key: string;
+  title: string;
+  description: string;
+  image_key: string | null;
+  image_alt: string;
+  media_position: ContentSectionMediaPosition;
+  text_alignment: ContentSectionTextAlignment;
+  presentation: ContentSectionPresentation;
+}
+
+export type AdminContentSectionPatch = Partial<
+  Omit<AdminContentSectionInput, "page_key" | "slot_key">
+> & {
+  status?: ContentSectionStatus;
+};
 
 export interface AdminSettings {
   name: string;

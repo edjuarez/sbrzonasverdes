@@ -1,6 +1,6 @@
 This favicon was generated using the following font:
 
-- Font Title: Outfit
+- Font Title: Overpass
 - Font Author: undefined
-- Font Source: https://fonts.gstatic.com/s/outfit/v15/QGYyz_MVcBeNP4NjuGObqx1XmO1I4deyC4G-EiAou6Y.ttf
+- Font Source: https://fonts.gstatic.com/s/overpass/v19/qFda35WCmI96Ajtm83upeyoaX6QPnlo6fPTrOZCLtce-og.ttf
 - Font License: undefined)

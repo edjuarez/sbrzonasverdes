@@ -1,6 +1,10 @@
 import { apiUrl } from "../../../services/api";
 import type {
   AdminAuthConfig,
+  AdminContentSection,
+  AdminContentSectionInput,
+  AdminContentSectionPatch,
+  AdminContentSectionsPage,
   AdminGalleryContent,
   AdminGalleryItem,
   AdminHomeContent,
@@ -326,6 +330,53 @@ export function deleteAdminWorkMedia(workId: string, mediaId: string) {
     `/api/admin/works/${encodeURIComponent(workId)}/media/${encodeURIComponent(mediaId)}`,
     { method: "DELETE" },
   );
+}
+
+export function getAdminContentSections(pageKey: string) {
+  return request<AdminContentSectionsPage>(
+    `/api/admin/content-sections?page=${encodeURIComponent(pageKey)}`,
+  );
+}
+
+export function createAdminContentSection(input: AdminContentSectionInput) {
+  return request<AdminContentSection>("/api/admin/content-sections", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function updateAdminContentSection(
+  sectionId: string,
+  patch: AdminContentSectionPatch,
+) {
+  return request<AdminContentSection>(
+    `/api/admin/content-sections/${encodeURIComponent(sectionId)}`,
+    {
+      method: "PATCH",
+      body: patch,
+    },
+  );
+}
+
+export function deleteAdminContentSection(sectionId: string) {
+  return request<void>(
+    `/api/admin/content-sections/${encodeURIComponent(sectionId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function uploadAdminContentSectionImage(pageKey: string, file: File) {
+  return request<HomeMediaUploadResponse>(
+    `/api/admin/media?scope=sections&page=${encodeURIComponent(pageKey)}`,
+    {
+      method: "POST",
+      body: file,
+    },
+  );
+}
+
+export function getAdminContentSectionMediaUrl(key: string) {
+  return apiUrl(`/api/admin/media?key=${encodeURIComponent(key)}`);
 }
 
 export function getAdminGallery() {

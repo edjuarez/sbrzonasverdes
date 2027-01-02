@@ -55,7 +55,7 @@ Rutas del panel (layout propio, sin navbar ni footer públicos):
 | `/admin/login` | Inicio de sesión |
 | `/admin` | Resumen |
 | `/admin/hero` | Textos, botón y slider de portada |
-| `/admin/about` | Textos e imagen de Nosotros |
+| `/admin/about` | Textos e imagen de Nosotros y secciones adicionales del punto `after-intro` |
 | `/admin/services` | Servicios dinámicos con imágenes |
 | `/admin/projects` | Trabajos: borrador/publicado, textos y multimedia |
 | `/admin/gallery` | Galería: textos, imágenes/videos, orden, borrador/publicado y eliminación |
@@ -69,9 +69,10 @@ Rutas del panel (layout propio, sin navbar ni footer públicos):
 - Imágenes: JPG, PNG, WebP, AVIF y GIF de hasta 10 MB.
 - Videos: MP4 y WebM de hasta 50 MB, permitidos en medios de Trabajos y de Galería.
 - La subida se envía en streaming al Worker, se valida por tipo y bytes reales (firma del archivo), y se guarda en R2 con claves generadas por el servidor.
-- Al reemplazar o quitar medios, y al eliminar elementos de Galería, se borran de R2 solo las claves que ya no están referenciadas por ninguna sección, trabajo ni elemento de galería.
+- Al reemplazar o quitar medios, y al eliminar elementos de Galería o secciones adicionales, se borran de R2 solo las claves que ya no están referenciadas por ninguna sección, trabajo, elemento de galería ni sección adicional.
 - Los medios del Home se sirven por `GET /api/media?key=...`; los de trabajos publicados por `GET /api/media/:mediaId`; las vistas previas autenticadas usan `GET /api/admin/media/:mediaId`.
 - La Galería usa prefijos R2 independientes `gallery/images/` y `gallery/videos/`; sus medios públicos se sirven por `GET /api/gallery/media/:itemId` con soporte de HTTP Range, y sus vistas previas autenticadas por `GET /api/admin/gallery/items/:itemId/media`.
+- Las secciones adicionales usan el prefijo R2 `sections/<page_key>/`; sus vistas previas autenticadas se sirven por `GET /api/admin/media?key=...` y las imágenes publicadas por `GET /api/content-sections/media/:id` con URL versionada.
 
 ### Galería pública
 
@@ -106,6 +107,8 @@ Endpoints públicos existentes, sin cambios de contrato:
 - `GET /api/media?key=...` y `GET /api/media/:mediaId` (solo medios de trabajos publicados)
 - `GET /api/gallery` (textos y elementos publicados)
 - `GET /api/gallery/media/:itemId` (solo elementos publicados, con HTTP Range)
+- `GET /api/content-sections?page=about&slot=after-intro` (solo secciones adicionales publicadas, ordenadas por creación)
+- `GET /api/content-sections/media/:id` (imagen de una sección adicional publicada)
 
 Endpoints administrativos bajo `/api/admin`, protegidos por sesión (salvo `auth-config` y `login`):
 
@@ -119,7 +122,10 @@ Endpoints administrativos bajo `/api/admin`, protegidos por sesión (salvo `auth
 - `PATCH|DELETE /api/admin/gallery/items/:itemId`
 - `PUT /api/admin/gallery/items/order` (recibe `{ itemIds }` con todos los elementos exactamente una vez y actualiza en lote)
 - `GET /api/admin/gallery/items/:itemId/media` (vista previa autenticada con HTTP Range)
-- `POST /api/admin/media?scope=home&section=...`, `POST /api/admin/media/cleanup`, `GET /api/admin/media/:mediaId`
+- `GET /api/admin/content-sections?page=about` (devuelve `page_key`, `slots` habilitados y `sections`)
+- `POST /api/admin/content-sections` (crea una sección oculta; admite imagen opcional)
+- `PATCH|DELETE /api/admin/content-sections/:id` (edita contenido, imagen, presentación o visibilidad; elimina con limpieza segura de R2)
+- `POST /api/admin/media?scope=home&section=...` y `POST /api/admin/media?scope=sections&page=about`, `POST /api/admin/media/cleanup`, `GET /api/admin/media/:mediaId` y `GET /api/admin/media?key=sections/...`
 
 ## D1 y R2
 
@@ -136,7 +142,11 @@ La migración `0004_create_gallery.sql` agrega, de forma independiente de Trabaj
 - `gallery_settings`: fila única (`id = 1`) con título y descripción de la página de Galería.
 - `gallery_items`: elementos con título, descripción, tipo (`image` o `video`), clave R2, estado (`draft` o `published`) y posición; incluye índice por estado y posición.
 
-`auth:setup` y `auth:reset-password` aplican las migraciones pendientes del entorno elegido. Para aplicar solo las migraciones pendientes de Galería en local o producción se puede usar `wrangler d1 migrations apply` con el flag correspondiente.
+La migración `0005_create_content_sections.sql` agrega:
+
+- `content_sections`: secciones adicionales genéricas por `page_key` y `slot_key`, con título, descripción, clave R2 opcional y única, texto alternativo, disposición de imagen (`left`/`right`), alineación de texto (`left`/`center`), presentación (`plain`/`surface`), estado (`draft`/`published`) y posición; incluye índice por página, punto, estado y posición.
+
+`auth:setup` y `auth:reset-password` aplican las migraciones pendientes del entorno elegido. Para aplicar solo las migraciones pendientes en local o producción se puede usar `wrangler d1 migrations apply` con el flag correspondiente.
 
 ## Comandos
 
@@ -168,13 +178,13 @@ npm run typecheck:worker
 npm run test:admin
 ```
 
-`npm run test:admin` levanta un Worker local en un puerto libre con D1/R2 en un directorio temporal propio (no toca `worker/.wrangler/state` ni recursos remotos). Verifica endpoints públicos, CORS, login, CSRF, orígenes, rate limit, expiración y revocación de sesión, CRUD de secciones, configuración, trabajos y galería independiente, subida/validación/reemplazo/orden/limpieza de medios, visibilidad de borradores, streaming HTTP Range de Galería, y la regresión de la API pública.
+`npm run test:admin` levanta un Worker local en un puerto libre con D1/R2 en un directorio temporal propio (no toca `worker/.wrangler/state` ni recursos remotos). Verifica endpoints públicos, CORS, login, CSRF, orígenes, rate limit, expiración y revocación de sesión, CRUD de secciones, configuración, trabajos, galería independiente y secciones adicionales de Nosotros (borrador, publicación, edición, reemplazo de imagen, ocultar/mostrar, orden, eliminación y limpieza segura en R2), subida/validación/reemplazo/orden/limpieza de medios, visibilidad de borradores, streaming HTTP Range de Galería, y la regresión de la API pública.
 
 ## Despliegue
 
 El despliegue no es automático. Orden recomendado para producción:
 
-1. Aplicar las migraciones pendientes en D1 remoto (incluida `0004_create_gallery.sql`):
+1. Aplicar las migraciones pendientes en D1 remoto (incluidas `0004_create_gallery.sql` y `0005_create_content_sections.sql`):
 
    ```bash
    npx wrangler d1 migrations apply sbr-zonas-verdes-db --remote --config worker/wrangler.jsonc

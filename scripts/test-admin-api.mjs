@@ -2036,6 +2036,609 @@ async function main() {
         publicWorksAfterGallery.json().length === 0,
     );
 
+    console.log("\n== Secciones adicionales de Nosotros ==");
+    const publicSectionsInitial = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+      { origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "secciones públicas inician vacías con CORS público sin credenciales",
+      publicSectionsInitial.status === 200 &&
+        Array.isArray(publicSectionsInitial.json()) &&
+        publicSectionsInitial.json().length === 0 &&
+        publicSectionsInitial.headers.get("access-control-allow-origin") ===
+          ALLOWED_ORIGIN &&
+        publicSectionsInitial.headers.get("access-control-allow-credentials") ===
+          null,
+    );
+
+    const invalidPublicSections = await send(
+      "/api/content-sections?page=about&slot=desconocido",
+    );
+    check(
+      "punto de inserción público no habilitado devuelve 400",
+      invalidPublicSections.status === 400,
+    );
+
+    const sectionsAdminNoAuth = await send(
+      "/api/admin/content-sections?page=about",
+      { origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "secciones admin sin sesión devuelve 401",
+      sectionsAdminNoAuth.status === 401,
+    );
+
+    const sectionsAdminNoCsrf = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección sin CSRF",
+        description: "Debe rechazarse",
+      },
+      { cookie },
+    );
+    check(
+      "secciones admin sin CSRF devuelve 403",
+      sectionsAdminNoCsrf.status === 403,
+    );
+
+    const adminSectionsInitial = await adminJson(
+      "/api/admin/content-sections?page=about",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "admin recibe configuración de puntos habilitados para Nosotros",
+      adminSectionsInitial.status === 200 &&
+        adminSectionsInitial.json().page_key === "about" &&
+        adminSectionsInitial.json().slots.length === 1 &&
+        adminSectionsInitial.json().slots[0].key === "after-intro" &&
+        typeof adminSectionsInitial.json().slots[0].label === "string" &&
+        adminSectionsInitial.json().slots[0].label.length > 0 &&
+        Array.isArray(adminSectionsInitial.json().sections) &&
+        adminSectionsInitial.json().sections.length === 0,
+    );
+
+    const invalidSectionsPage = await adminJson(
+      "/api/admin/content-sections?page=home",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "admin rechaza páginas sin puntos habilitados",
+      invalidSectionsPage.status === 400,
+    );
+
+    const invalidSectionSlot = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-hero",
+        title: "Sección inválida",
+        description: "Punto no habilitado",
+      },
+      { cookie, csrf },
+    );
+    check(
+      "crear sección en un punto no habilitado devuelve 400",
+      invalidSectionSlot.status === 400,
+    );
+
+    const missingSectionTitle = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "   ",
+        description: "Descripción válida",
+      },
+      { cookie, csrf },
+    );
+    const missingSectionDescription = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Título válido",
+        description: "   ",
+      },
+      { cookie, csrf },
+    );
+    check(
+      "título y descripción son obligatorios",
+      missingSectionTitle.status === 400 &&
+        missingSectionDescription.status === 400,
+    );
+
+    const invalidPresentation = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección inválida",
+        description: "Presentación no permitida",
+        presentation: "card",
+      },
+      { cookie, csrf },
+    );
+    check(
+      "rechaza presentación distinta de plain o surface",
+      invalidPresentation.status === 400,
+    );
+
+    const invalidSectionImageKey = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección inválida",
+        description: "Imagen de otro ámbito",
+        image_key: "home/hero/clave.png",
+      },
+      { cookie, csrf },
+    );
+    check(
+      "rechaza imagen fuera del prefijo sections/about/",
+      invalidSectionImageKey.status === 400,
+    );
+
+    const uploadSectionBadScope = await mediaUpload(
+      "/api/admin/media?scope=sections&page=home",
+      media.png,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "rechaza subida de imagen de sección para página no habilitada",
+      uploadSectionBadScope.status === 400,
+    );
+
+    const uploadSectionImage = await mediaUpload(
+      "/api/admin/media?scope=sections&page=about",
+      media.png,
+      "image/png",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const sectionImage = uploadSectionImage.json();
+    check(
+      "sube imagen de sección con prefijo y devuelve preview admin",
+      uploadSectionImage.status === 201 &&
+        sectionImage.key.startsWith("sections/about/") &&
+        sectionImage.mediaType === "image" &&
+        sectionImage.url.includes("/api/admin/media?key="),
+    );
+
+    const sectionPreviewNoAuth = await send(sectionImage.url, {
+      origin: ALLOWED_ORIGIN,
+    });
+    const sectionPreviewWithAuth = await send(sectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "preview admin de imagen de sección requiere sesión y sirve el archivo",
+      sectionPreviewNoAuth.status === 401 &&
+        sectionPreviewWithAuth.status === 200 &&
+        sectionPreviewWithAuth.buffer.equals(media.png),
+    );
+
+    const createSectionDraft = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección de prueba",
+        description: "Descripción inicial de la sección.",
+        image_key: sectionImage.key,
+        image_alt: "Imagen inicial",
+        media_position: "right",
+        text_alignment: "left",
+        presentation: "surface",
+      },
+      { cookie, csrf },
+    );
+    const sectionDraft = createSectionDraft.json();
+    check(
+      "crea sección oculta por defecto con imagen",
+      createSectionDraft.status === 201 &&
+        sectionDraft.status === "draft" &&
+        sectionDraft.position === 1 &&
+        sectionDraft.page_key === "about" &&
+        sectionDraft.slot_key === "after-intro" &&
+        sectionDraft.image_key === sectionImage.key &&
+        sectionDraft.image_url.includes("/api/admin/media?key=") &&
+        sectionDraft.image_alt === "Imagen inicial" &&
+        sectionDraft.media_position === "right" &&
+        sectionDraft.presentation === "surface",
+    );
+
+    const publicAfterSectionDraft = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    const publicSectionMediaDraft = await send(
+      `/api/content-sections/media/${encodeURIComponent(sectionDraft.id)}`,
+    );
+    check(
+      "sección borrador y su imagen no aparecen en la web pública",
+      publicAfterSectionDraft.status === 200 &&
+        publicAfterSectionDraft.json().length === 0 &&
+        publicSectionMediaDraft.status === 404,
+    );
+
+    const cleanupReferencedSectionKey = await adminJson(
+      "/api/admin/media/cleanup",
+      "POST",
+      { keys: [sectionImage.key] },
+      { cookie, csrf },
+    );
+    const sectionPreviewAfterCleanup = await send(sectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "cleanup no borra una imagen referenciada por una sección",
+      cleanupReferencedSectionKey.status === 200 &&
+        !cleanupReferencedSectionKey
+          .json()
+          .deleted.includes(sectionImage.key) &&
+        sectionPreviewAfterCleanup.status === 200,
+    );
+
+    const duplicateSectionImage = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección duplicada",
+        description: "Intenta reutilizar la misma imagen.",
+        image_key: sectionImage.key,
+      },
+      { cookie, csrf },
+    );
+    const sectionPreviewAfterDuplicate = await send(sectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "rechaza reutilizar una imagen ya asociada sin borrar el objeto",
+      duplicateSectionImage.status === 409 &&
+        sectionPreviewAfterDuplicate.status === 200,
+    );
+
+    const publishSection = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "PATCH",
+      { status: "published" },
+      { cookie, csrf },
+    );
+    const publicAfterSectionPublish = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+      { origin: ALLOWED_ORIGIN },
+    );
+    const publishedSection = publicAfterSectionPublish.json()[0];
+    const publicSectionMediaPublished = await send(publishedSection.image_url, {
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "publicar sección la muestra en el punto público con su imagen",
+      publishSection.status === 200 &&
+        publishSection.json().status === "published" &&
+        publicAfterSectionPublish.status === 200 &&
+        publicAfterSectionPublish.json().length === 1 &&
+        publishedSection.id === sectionDraft.id &&
+        publishedSection.title === "Sección de prueba" &&
+        publishedSection.description ===
+          "Descripción inicial de la sección." &&
+        publishedSection.image_url.includes(
+          `/api/content-sections/media/${encodeURIComponent(sectionDraft.id)}?v=`,
+        ) &&
+        publishedSection.image_alt === "Imagen inicial" &&
+        publishedSection.media_position === "right" &&
+        publishedSection.presentation === "surface" &&
+        publicSectionMediaPublished.status === 200 &&
+        publicSectionMediaPublished.buffer.equals(media.png) &&
+        publicSectionMediaPublished.headers.get("access-control-allow-origin") ===
+          ALLOWED_ORIGIN,
+    );
+
+    const uploadSectionReplacement = await mediaUpload(
+      "/api/admin/media?scope=sections&page=about",
+      media.jpeg,
+      "image/jpeg",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const sectionReplacement = uploadSectionReplacement.json();
+    check(
+      "sube imagen de reemplazo para la sección",
+      uploadSectionReplacement.status === 201 &&
+        sectionReplacement.key.startsWith("sections/about/") &&
+        sectionReplacement.key !== sectionImage.key,
+    );
+
+    const editSection = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "PATCH",
+      {
+        title: "Sección editada",
+        description: "Descripción actualizada de la sección.",
+        image_key: sectionReplacement.key,
+        image_alt: "Imagen editada",
+        media_position: "left",
+        text_alignment: "center",
+        presentation: "plain",
+      },
+      { cookie, csrf },
+    );
+    const oldSectionImagePreview = await send(sectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    const newSectionImagePreview = await send(sectionReplacement.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    const publicAfterSectionEdit = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+      { origin: ALLOWED_ORIGIN },
+    );
+    const editedPublicSection = publicAfterSectionEdit.json()[0];
+    check(
+      "editar contenido e imagen actualiza la sección y borra la imagen anterior",
+      editSection.status === 200 &&
+        editSection.json().title === "Sección editada" &&
+        editSection.json().description ===
+          "Descripción actualizada de la sección." &&
+        editSection.json().image_key === sectionReplacement.key &&
+        editSection.json().image_alt === "Imagen editada" &&
+        editSection.json().media_position === "left" &&
+        editSection.json().text_alignment === "center" &&
+        editSection.json().presentation === "plain" &&
+        editSection.json().status === "published" &&
+        oldSectionImagePreview.status === 404 &&
+        newSectionImagePreview.status === 200 &&
+        publicAfterSectionEdit.status === 200 &&
+        editedPublicSection?.title === "Sección editada" &&
+        editedPublicSection?.description ===
+          "Descripción actualizada de la sección." &&
+        editedPublicSection?.image_alt === "Imagen editada" &&
+        editedPublicSection?.media_position === "left" &&
+        editedPublicSection?.text_alignment === "center" &&
+        editedPublicSection?.presentation === "plain",
+    );
+
+    const hideSection = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "PATCH",
+      { status: "draft" },
+      { cookie, csrf },
+    );
+    const publicAfterSectionHide = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    const publicSectionMediaHidden = await send(
+      `/api/content-sections/media/${encodeURIComponent(sectionDraft.id)}`,
+    );
+    const adminSectionPreviewHidden = await send(sectionReplacement.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "ocultar sección la quita del público sin borrar su imagen",
+      hideSection.status === 200 &&
+        hideSection.json().status === "draft" &&
+        publicAfterSectionHide.json().length === 0 &&
+        publicSectionMediaHidden.status === 404 &&
+        adminSectionPreviewHidden.status === 200,
+    );
+
+    const showSectionAgain = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "PATCH",
+      { status: "published" },
+      { cookie, csrf },
+    );
+    const publicAfterSectionShow = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+      { origin: ALLOWED_ORIGIN },
+    );
+    const publicSectionMediaShown = await send(
+      `/api/content-sections/media/${encodeURIComponent(sectionDraft.id)}`,
+      { origin: ALLOWED_ORIGIN },
+    );
+    check(
+      "volver a mostrar la sección la publica nuevamente",
+      showSectionAgain.status === 200 &&
+        showSectionAgain.json().status === "published" &&
+        publicAfterSectionShow.json().length === 1 &&
+        publicAfterSectionShow.json()[0].id === sectionDraft.id &&
+        publicSectionMediaShown.status === 200 &&
+        publicSectionMediaShown.buffer.equals(media.jpeg),
+    );
+
+    const uploadSecondSectionImage = await mediaUpload(
+      "/api/admin/media?scope=sections&page=about",
+      media.webp,
+      "image/webp",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const secondSectionImage = uploadSecondSectionImage.json();
+    const createSecondSection = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Segunda sección",
+        description: "Se crea después de la primera.",
+        image_key: secondSectionImage.key,
+        presentation: "plain",
+      },
+      { cookie, csrf },
+    );
+    const secondSection = createSecondSection.json();
+    check(
+      "crea segunda sección oculta con la posición siguiente",
+      createSecondSection.status === 201 &&
+        secondSection.status === "draft" &&
+        secondSection.position === 2,
+    );
+
+    const publishSecondSection = await adminJson(
+      `/api/admin/content-sections/${secondSection.id}`,
+      "PATCH",
+      { status: "published" },
+      { cookie, csrf },
+    );
+    const publicAfterSecondPublish = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    check(
+      "secciones publicadas se muestran en orden de creación",
+      publishSecondSection.status === 200 &&
+        publicAfterSecondPublish.status === 200 &&
+        publicAfterSecondPublish
+          .json()
+          .map((item) => item.id)
+          .join(",") === [sectionDraft.id, secondSection.id].join(","),
+    );
+
+    const createTextOnlySection = await adminJson(
+      "/api/admin/content-sections",
+      "POST",
+      {
+        page_key: "about",
+        slot_key: "after-intro",
+        title: "Sección solo texto",
+        description: "No incluye imagen.",
+      },
+      { cookie, csrf },
+    );
+    const textOnlySection = createTextOnlySection.json();
+    check(
+      "permite crear sección sin imagen",
+      createTextOnlySection.status === 201 &&
+        textOnlySection.status === "draft" &&
+        textOnlySection.image_key === null &&
+        textOnlySection.image_url === null,
+    );
+
+    const deleteTextOnlySection = await adminJson(
+      `/api/admin/content-sections/${textOnlySection.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "elimina sección sin imagen",
+      deleteTextOnlySection.status === 204,
+    );
+
+    const deleteSecondSection = await adminJson(
+      `/api/admin/content-sections/${secondSection.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    const deletedSecondSectionImage = await send(secondSectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    const publicAfterSecondDelete = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    check(
+      "eliminar sección quita el registro y limpia su imagen en R2",
+      deleteSecondSection.status === 204 &&
+        deletedSecondSectionImage.status === 404 &&
+        publicAfterSecondDelete.status === 200 &&
+        publicAfterSecondDelete
+          .json()
+          .map((item) => item.id)
+          .join(",") === sectionDraft.id,
+    );
+
+    const deleteFirstSection = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    const deletedFirstSectionImage = await send(sectionReplacement.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    const publicAfterAllSectionsDeleted = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    const adminAfterAllSectionsDeleted = await adminJson(
+      "/api/admin/content-sections?page=about",
+      "GET",
+      undefined,
+      { cookie, csrf },
+    );
+    const deleteMissingSection = await adminJson(
+      `/api/admin/content-sections/${sectionDraft.id}`,
+      "DELETE",
+      undefined,
+      { cookie, csrf },
+    );
+    check(
+      "eliminar la última sección deja la página vacía y limpia su imagen",
+      deleteFirstSection.status === 204 &&
+        deletedFirstSectionImage.status === 404 &&
+        publicAfterAllSectionsDeleted.status === 200 &&
+        publicAfterAllSectionsDeleted.json().length === 0 &&
+        adminAfterAllSectionsDeleted.status === 200 &&
+        adminAfterAllSectionsDeleted.json().sections.length === 0 &&
+        deleteMissingSection.status === 404,
+    );
+
+    const uploadStraySectionImage = await mediaUpload(
+      "/api/admin/media?scope=sections&page=about",
+      media.gif,
+      "image/gif",
+      { cookie, csrf, origin: ALLOWED_ORIGIN },
+    );
+    const straySectionImage = uploadStraySectionImage.json();
+    const cleanupStraySectionImage = await adminJson(
+      "/api/admin/media/cleanup",
+      "POST",
+      { keys: [straySectionImage.key] },
+      { cookie, csrf },
+    );
+    const straySectionPreview = await send(straySectionImage.url, {
+      cookie,
+      origin: ALLOWED_ORIGIN,
+    });
+    check(
+      "cleanup acepta y elimina imágenes sections/ sin referencias",
+      cleanupStraySectionImage.status === 200 &&
+        cleanupStraySectionImage.json().deleted.includes(straySectionImage.key) &&
+        straySectionPreview.status === 404,
+    );
+
+    const contentSectionsAfterCleanup = await send(
+      "/api/content-sections?page=about&slot=after-intro",
+    );
+    check(
+      "las secciones adicionales no interfieren con el resto del sitio",
+      contentSectionsAfterCleanup.status === 200 &&
+        contentSectionsAfterCleanup.json().length === 0 &&
+        adminWorksAfterGallery.status === 200,
+    );
+
     console.log("\n== Rate limit de login ==");
     for (let attempt = 1; attempt <= 5; attempt += 1) {
       const failed = await send("/api/admin/login", {
